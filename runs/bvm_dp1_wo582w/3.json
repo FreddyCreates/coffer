@@ -1,0 +1,1 @@
+{"workload":"custom","code":"export function main(args) { const n = (args.state?.count || 0) + (args.by || 1); return { count: n, state: { ...(args.state || {}), count: n } }; }","args":{"by":2},"state_before":{"count":5},"network":false,"timeout_ms":240000,"files_read":[]}

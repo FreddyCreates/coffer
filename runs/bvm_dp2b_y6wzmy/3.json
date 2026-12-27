@@ -1,0 +1,1 @@
+{"workload":"custom","code":"export function main(args) { const hits = (args.state?.hits || 0) + 1; return { hits, echo: args.ping ?? null, state: { ...(args.state || {}), hits } }; }","args":{"ping":"hello-from-A"},"state_before":{},"network":false,"timeout_ms":60000,"files_read":[]}

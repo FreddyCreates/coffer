@@ -1,0 +1,3532 @@
+{
+ "instances": {
+  "vm_probe1": {
+   "id": "vm_probe1",
+   "name": "probe",
+   "size": "nano",
+   "image": "wasm-kernel",
+   "region": "iron-01",
+   "account": "acc_probe",
+   "status": "destroyed",
+   "created_at": 1795821032974,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795821032975,
+     "prev": "genesis",
+     "hash": "3c760a0938155bf6df3f61f3d261535b0a659579665d04df3a8a4cf47308d22b",
+     "detail": {
+      "name": "probe",
+      "size": "nano",
+      "image": "wasm-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795821054946,
+     "prev": "3c760a0938155bf6df3f61f3d261535b0a659579665d04df3a8a4cf47308d22b",
+     "hash": "0325bbd536b1647155e4e673e0652c01e3f56dd5da7ff90e9f9349c70a1db214",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_cca83b576e3d"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795821085620,
+     "prev": "0325bbd536b1647155e4e673e0652c01e3f56dd5da7ff90e9f9349c70a1db214",
+     "hash": "ade68fa319e77dda584cb941fcb2d87860d9d7883c772a8f16e2ff8c1d964d24",
+     "detail": {}
+    }
+   ],
+   "version": 3,
+   "state": {},
+   "schedule": null,
+   "daemon": null,
+   "blind": false
+  },
+  "vm_db4e5c352ff8399723": {
+   "id": "vm_db4e5c352ff8399723",
+   "name": "proof2-live",
+   "size": "nano",
+   "image": "wasm-kernel",
+   "region": "iron-01",
+   "account": "acc_ddaf7d2eaba2836d92",
+   "status": "destroyed",
+   "created_at": 1795825169144,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795825169148,
+     "prev": "genesis",
+     "hash": "e746a2c33010416dda76c6f71e351097609c9499a23853e3c8549a6d276f554f",
+     "detail": {
+      "name": "proof2-live",
+      "size": "nano",
+      "image": "wasm-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795825197257,
+     "prev": "e746a2c33010416dda76c6f71e351097609c9499a23853e3c8549a6d276f554f",
+     "hash": "25729f06863c4d9ab9c5eb16739bf6074eea2fda34778fe88ff7d3dc583d5590",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_0dd14edc0dc7"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795825212963,
+     "prev": "25729f06863c4d9ab9c5eb16739bf6074eea2fda34778fe88ff7d3dc583d5590",
+     "hash": "645fd8a202abf2f7ffd53ad0024be2be250702088bc1dab031c2425763a8a48d",
+     "detail": {}
+    }
+   ],
+   "version": 3,
+   "state": {},
+   "schedule": null,
+   "daemon": null,
+   "blind": false
+  },
+  "vm_c29f2afd4818b28d5b": {
+   "id": "vm_c29f2afd4818b28d5b",
+   "name": "live-proof-vm",
+   "size": "nano",
+   "image": "wasm-kernel",
+   "region": "iron-01",
+   "account": "acc_1a019741a22a64ad29",
+   "status": "destroyed",
+   "created_at": 1795825793702,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795825793702,
+     "prev": "genesis",
+     "hash": "1d0d81cd70ff40184891eda14116741bb66b96470d2326d12190e41b8ea97af0",
+     "detail": {
+      "name": "live-proof-vm",
+      "size": "nano",
+      "image": "wasm-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795825836871,
+     "prev": "1d0d81cd70ff40184891eda14116741bb66b96470d2326d12190e41b8ea97af0",
+     "hash": "ece80d789eac4c0415e0c25bf91d84e00b39242223306c068d8a364cb87d4cfa",
+     "detail": {}
+    }
+   ],
+   "version": 2,
+   "state": {},
+   "schedule": null,
+   "daemon": null,
+   "blind": false
+  },
+  "vm_f7323eb1889546eded": {
+   "id": "vm_f7323eb1889546eded",
+   "name": "live-proof-vm",
+   "size": "nano",
+   "image": "wasm-kernel",
+   "region": "iron-01",
+   "account": "acc_1a019741a22a64ad29",
+   "status": "destroyed",
+   "created_at": 1795826023953,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795826023953,
+     "prev": "genesis",
+     "hash": "cf71915ddade82b01cf110332a1d9f67b88f04a20d9b1541944be5284b561eb0",
+     "detail": {
+      "name": "live-proof-vm",
+      "size": "nano",
+      "image": "wasm-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795826053146,
+     "prev": "cf71915ddade82b01cf110332a1d9f67b88f04a20d9b1541944be5284b561eb0",
+     "hash": "b382aeef4e164486b9a286d70c5ced1707f60dfc91accf5ffb3c56bd8c85f8a8",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_ea1b7caac51c"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795826072389,
+     "prev": "b382aeef4e164486b9a286d70c5ced1707f60dfc91accf5ffb3c56bd8c85f8a8",
+     "hash": "0ff5befc845a663debc82ea5ccf106e58fd33b21da036aaba090ab80caa586ee",
+     "detail": {}
+    }
+   ],
+   "version": 3,
+   "state": {},
+   "schedule": null,
+   "daemon": null,
+   "blind": false
+  },
+  "vm_13427eb3af6a62f6c9": {
+   "id": "vm_13427eb3af6a62f6c9",
+   "name": "proof-daemon",
+   "size": "micro",
+   "image": "daemon-node",
+   "region": "iron-01",
+   "account": "acc_2908c75d2b5fef7578",
+   "status": "destroyed",
+   "created_at": 1795845565571,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": {
+    "interval_ms": 3000,
+    "label": "production proof daemon"
+   },
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795845565573,
+     "prev": "genesis",
+     "hash": "1226dcbd41eff5a908023a31f169553785623a658af1b54025d106dee9a97101",
+     "detail": {
+      "name": "proof-daemon",
+      "size": "micro",
+      "image": "daemon-node",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795846094087,
+     "prev": "1226dcbd41eff5a908023a31f169553785623a658af1b54025d106dee9a97101",
+     "hash": "c65b79adb97f2c8cf7d5497b4975407ef579c35d55ef0c92715cecb753afe7e7",
+     "detail": {
+      "state_hash": "40406135bf01de576ed52bf9333995c74cbcc561fa44f58a832db1547f9c7ccc"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_diagtest000000001": {
+   "id": "vm_diagtest000000001",
+   "name": "diag",
+   "size": "micro",
+   "image": "daemon-node",
+   "region": "iron-01",
+   "status": "destroyed",
+   "created_at": 1795846466508,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": {
+    "interval_ms": 3000,
+    "label": "diag"
+   },
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795846466508,
+     "prev": "genesis",
+     "hash": "2df5a1e7a867fc303d5ff79e0c74334a7c0f83e58f8cc5ed31219c11e6a186d9",
+     "detail": {
+      "name": "diag",
+      "size": "micro",
+      "image": "daemon-node",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795846482109,
+     "prev": "2df5a1e7a867fc303d5ff79e0c74334a7c0f83e58f8cc5ed31219c11e6a186d9",
+     "hash": "1954ce21db7987e3cef244a4029f0edc585bb2198c2c91e75ccb6d63fd3b4c63",
+     "detail": {
+      "state_hash": "277bca9c78ef3d4b374ae9dbafc3cd81e254a0774de2d75613619627d8b5bbf0"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_6a99c74f00c6f1979b": {
+   "id": "vm_6a99c74f00c6f1979b",
+   "name": "proof-daemon-2",
+   "size": "micro",
+   "image": "daemon-node",
+   "region": "iron-01",
+   "account": "acc_09dba2715feef8ad60",
+   "status": "destroyed",
+   "created_at": 1795846539107,
+   "state": {},
+   "version": 4,
+   "schedule": null,
+   "daemon": {
+    "interval_ms": 3000,
+    "label": "production proof daemon v2"
+   },
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795846539107,
+     "prev": "genesis",
+     "hash": "97d7c8a224df1bb8092fffd1231e34c59f8896fbf6e41a9d7c5ffd31e4eb102a",
+     "detail": {
+      "name": "proof-daemon-2",
+      "size": "micro",
+      "image": "daemon-node",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "stopped",
+     "at": 1795846849708,
+     "prev": "97d7c8a224df1bb8092fffd1231e34c59f8896fbf6e41a9d7c5ffd31e4eb102a",
+     "hash": "fea954d10caf6ae732c128b968ee225f0e30ae26cc0faab4aaaa257e405a5034",
+     "detail": {
+      "beats": 58,
+      "state_hash": "fc62d9f4d729a37dd7598370cba6bab59398b0532551ddff3da64438e7bd248b"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "restarted",
+     "at": 1795846933510,
+     "prev": "fea954d10caf6ae732c128b968ee225f0e30ae26cc0faab4aaaa257e405a5034",
+     "hash": "9da199155065f2c681e178252a67009f9d6d78f79e25e53a695987db7e705ded",
+     "detail": {
+      "state_hash_before": "fc62d9f4d729a37dd7598370cba6bab59398b0532551ddff3da64438e7bd248b",
+      "state_hash_after": "fc62d9f4d729a37dd7598370cba6bab59398b0532551ddff3da64438e7bd248b",
+      "state_preserved": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795846983877,
+     "prev": "9da199155065f2c681e178252a67009f9d6d78f79e25e53a695987db7e705ded",
+     "hash": "d93675c4f6605e7dd88376954cac2e4ceed9c51541c69d0e677f82bc92fd3f20",
+     "detail": {
+      "state_hash": "bce5f7a18840966565e8c765dbfc926c1f8289bae41bb5db477bc062d4115699"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_diagtest000000002": {
+   "id": "vm_diagtest000000002",
+   "name": "diag2",
+   "size": "micro",
+   "image": "node-20",
+   "region": "iron-01",
+   "status": "destroyed",
+   "created_at": 1795847971922,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795847971922,
+     "prev": "genesis",
+     "hash": "b0862078df8914ecbfb2ae391c5637903444ecb4bb6e87102b4075606501a4ac",
+     "detail": {
+      "name": "diag2",
+      "size": "micro",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795848135393,
+     "prev": "b0862078df8914ecbfb2ae391c5637903444ecb4bb6e87102b4075606501a4ac",
+     "hash": "dc705ad6b805bfcd7e9d0ceaa46ee39e9587c760926b86746eb9818ee388d792",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_25b8f70a5151a88e5a": {
+   "id": "vm_25b8f70a5151a88e5a",
+   "name": "proof-sched",
+   "size": "micro",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "acc_09dba2715feef8ad60",
+   "status": "destroyed",
+   "created_at": 1795848250687,
+   "state": {},
+   "version": 8,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795848250687,
+     "prev": "genesis",
+     "hash": "a82a7314eb9a2d4a847a9975c894213e2bd4e2a6962ca2e271a17852f2403dd0",
+     "detail": {
+      "name": "proof-sched",
+      "size": "micro",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "scheduled",
+     "at": 1795848261869,
+     "prev": "a82a7314eb9a2d4a847a9975c894213e2bd4e2a6962ca2e271a17852f2403dd0",
+     "hash": "7d788b989d4f21b66f65b162acc5fd0d9504bbba70a3aa62e82b9b9360727245",
+     "detail": {
+      "every_seconds": 20,
+      "workload": "matrix-kernel"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795848307532,
+     "prev": "7d788b989d4f21b66f65b162acc5fd0d9504bbba70a3aa62e82b9b9360727245",
+     "hash": "91f997a1a75f23699cc4ed668dbd0cd6630df672176d7a4c47c8c7dab9963de5",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_4800b6fa6619",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "run",
+     "at": 1795848309390,
+     "prev": "91f997a1a75f23699cc4ed668dbd0cd6630df672176d7a4c47c8c7dab9963de5",
+     "hash": "e50e145f601b04efa1199d5d4179d14b4a36ceb90f2e31abc7ef39c6606e119a",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_fb475d14ca76",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795848351600,
+     "prev": "e50e145f601b04efa1199d5d4179d14b4a36ceb90f2e31abc7ef39c6606e119a",
+     "hash": "398ed3ac89b995979750e497cd52c767eedc0c6b10a05d2330bb6ea46a5b179f",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_1d11934a7d0e",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "unscheduled",
+     "at": 1795848364604,
+     "prev": "398ed3ac89b995979750e497cd52c767eedc0c6b10a05d2330bb6ea46a5b179f",
+     "hash": "aee1ff4c05a3c6974937960b3ad6b63dcc6fa63f88692ae9d57dd54589ebf278",
+     "detail": {}
+    },
+    {
+     "seq": 6,
+     "kind": "run",
+     "at": 1795848372309,
+     "prev": "aee1ff4c05a3c6974937960b3ad6b63dcc6fa63f88692ae9d57dd54589ebf278",
+     "hash": "67d0e0032257aeea9526b9c3044e177e96878638c5735091f36d63bdf7eadf85",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_f2768adb71a5",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 7,
+     "kind": "destroyed",
+     "at": 1795848444383,
+     "prev": "67d0e0032257aeea9526b9c3044e177e96878638c5735091f36d63bdf7eadf85",
+     "hash": "4eda8a993e39410c9a1ddef4ca3fb93caa76700215ae672374c9ddae0f4ea7e9",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_033746c3a3e398c652": {
+   "id": "vm_033746c3a3e398c652",
+   "name": "proof-sched-mirror",
+   "size": "micro",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "acc_d40f672aee28a0426a",
+   "status": "destroyed",
+   "created_at": 1795850363796,
+   "state": {},
+   "version": 8,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795850363796,
+     "prev": "genesis",
+     "hash": "a11ad5d63d7be8afcb055d4858926a2796299b447523c9e039e65085ed8f0637",
+     "detail": {
+      "name": "proof-sched-mirror",
+      "size": "micro",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "scheduled",
+     "at": 1795850377064,
+     "prev": "a11ad5d63d7be8afcb055d4858926a2796299b447523c9e039e65085ed8f0637",
+     "hash": "acf0c132ae5c70ed96890989c5c8d9a134d0e27f30bab6a73e96d96119e77f3e",
+     "detail": {
+      "every_seconds": 20,
+      "workload": "matrix-kernel"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795850403512,
+     "prev": "acf0c132ae5c70ed96890989c5c8d9a134d0e27f30bab6a73e96d96119e77f3e",
+     "hash": "e735ab7f14f75e0f5637494b806e2ccc20e45e65fdb6d743130dfcee4ffc0b20",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_fe70ed386658",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "run",
+     "at": 1795850424496,
+     "prev": "e735ab7f14f75e0f5637494b806e2ccc20e45e65fdb6d743130dfcee4ffc0b20",
+     "hash": "1b28489e1577a3e6c61b09cdf6263732e8278991b844d28b6d5470fccd3514b7",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_c61a598fefe7",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795850443008,
+     "prev": "1b28489e1577a3e6c61b09cdf6263732e8278991b844d28b6d5470fccd3514b7",
+     "hash": "b4517886e853efe5bd5414994489b8a4b9e53960f8c569b16f90bba514dd8f7d",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_807ee082c683",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "run",
+     "at": 1795850469769,
+     "prev": "b4517886e853efe5bd5414994489b8a4b9e53960f8c569b16f90bba514dd8f7d",
+     "hash": "806e294f84f4f3a64e977e16095b5a3459e26a4d0bb5edce1b90c5f0f8073f95",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_e43b9565d24c",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "scheduled": true
+     }
+    },
+    {
+     "seq": 6,
+     "kind": "unscheduled",
+     "at": 1795850472669,
+     "prev": "806e294f84f4f3a64e977e16095b5a3459e26a4d0bb5edce1b90c5f0f8073f95",
+     "hash": "3dfcb731e66fda2c5a3c4dceac11465448c2c49b53b30852be147794d1c4d8ce",
+     "detail": {}
+    },
+    {
+     "seq": 7,
+     "kind": "destroyed",
+     "at": 1795850556258,
+     "prev": "3dfcb731e66fda2c5a3c4dceac11465448c2c49b53b30852be147794d1c4d8ce",
+     "hash": "d09913a0f56c92c4cb3d6284848df721d7560422e6c726efc203e70ccc902db4",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "house-beacon-1": {
+   "id": "house-beacon-1",
+   "name": "Fleet heartbeat beacon",
+   "size": "nano",
+   "image": "daemon-node",
+   "region": "iron-01",
+   "account": "house",
+   "purpose": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795892459629,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": {
+    "interval_ms": 5000,
+    "label": "house fleet heartbeat beacon (dogfood, daemon-architecture lane)",
+    "policy": {
+     "load_threshold": 40,
+     "max_interval_x": 4
+    }
+   },
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795892459629,
+     "prev": "genesis",
+     "hash": "bfa0369b03082b510009e2cb09180689b77e7ec6d1f8be0000d9d23dc4fc6487",
+     "detail": {
+      "name": "Fleet heartbeat beacon",
+      "size": "nano",
+      "image": "daemon-node",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "started",
+     "at": 1795892494947,
+     "prev": "bfa0369b03082b510009e2cb09180689b77e7ec6d1f8be0000d9d23dc4fc6487",
+     "hash": "3bac1c5076144090a8ad02ab4953a655d84824555bd001599cf1d3659e5261b2",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "13616228d64bd1b4031f1bfd3e93d1c5454a6f6f2d82e82d0f96b2fb8577aa01"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795892502718,
+     "prev": "3bac1c5076144090a8ad02ab4953a655d84824555bd001599cf1d3659e5261b2",
+     "hash": "2149e6bbd4113ac9bd8e659d063b81353a6c8fb1771d0bd8c41ccb06635d5c54",
+     "detail": {
+      "state_hash": "b24e7c14446f84dc8f440dc1aff90af24ccc74d830421c74143180aa445fb72c"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "fleet-beacon-1": {
+   "id": "fleet-beacon-1",
+   "name": "Fleet heartbeat beacon",
+   "size": "nano",
+   "image": "daemon-node",
+   "region": "iron-01",
+   "account": "house",
+   "profile": "agent-worker",
+   "envelope": null,
+   "status": "running",
+   "created_at": 1795892522568,
+   "state": {},
+   "version": 22,
+   "schedule": null,
+   "daemon": {
+    "interval_ms": 5000,
+    "label": "house fleet heartbeat beacon (dogfood, daemon-architecture lane)",
+    "policy": {
+     "load_threshold": 40,
+     "max_interval_x": 4
+    }
+   },
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795892522568,
+     "prev": "genesis",
+     "hash": "9d26b1daa7432a9763364592f75e3f3800a793c165f22b6525590a806455a23b",
+     "detail": {
+      "name": "Fleet heartbeat beacon",
+      "size": "nano",
+      "image": "daemon-node",
+      "region": "iron-01",
+      "profile": "agent-worker"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "restarted",
+     "at": 1795892591476,
+     "prev": "9d26b1daa7432a9763364592f75e3f3800a793c165f22b6525590a806455a23b",
+     "hash": "8ab9a7333f6a817d5c4a8848f0a3bd0b7fac5ce0a6dfc080c65dc6910f99b5f8",
+     "detail": {
+      "state_hash_before": "22580f4b015d013374ff11e0c07484792dbde10a3ea872afdb29b965877f1f5c",
+      "state_hash_after": "22580f4b015d013374ff11e0c07484792dbde10a3ea872afdb29b965877f1f5c",
+      "state_preserved": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "crashed",
+     "at": 1795892622172,
+     "prev": "8ab9a7333f6a817d5c4a8848f0a3bd0b7fac5ce0a6dfc080c65dc6910f99b5f8",
+     "hash": "539e7f5f86afa19c7939b764ac60b411a0b9aa3a22438e55043108fae702f9f0",
+     "detail": {
+      "exit_code": null,
+      "signal": "SIGKILL",
+      "beats": 10,
+      "state_hash": "81f11b96fa8ad60dc27287db05f0541ba9266360ff7ec1f4abf7f81c690a21ec",
+      "restart_attempt": 1
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "restarted",
+     "at": 1795892624238,
+     "prev": "539e7f5f86afa19c7939b764ac60b411a0b9aa3a22438e55043108fae702f9f0",
+     "hash": "322248a4c12c7ecb01577b8dd8fee606122b26c940576fc0201809e0d9316c46",
+     "detail": {
+      "reason": "crash",
+      "attempt": 1,
+      "state_hash": "81f11b96fa8ad60dc27287db05f0541ba9266360ff7ec1f4abf7f81c690a21ec"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "started",
+     "at": 1795898876853,
+     "prev": "322248a4c12c7ecb01577b8dd8fee606122b26c940576fc0201809e0d9316c46",
+     "hash": "94579f93e38bdfa28abc4f4afc354681be44372910ebe7fde330c26481db6689",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "b5801224ba860be1ed308502bce013fb3aca0b0e83a7399534894d4dd0b50f77"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "started",
+     "at": 1795905482570,
+     "prev": "94579f93e38bdfa28abc4f4afc354681be44372910ebe7fde330c26481db6689",
+     "hash": "efcd6091e13f0641b78ae19b4784d7eb63954a9dc76a533eace6a41713a8be59",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "cbb9ba6686bd840b5d57c5d8d2f10d46fe4f440a978dd7a41be8ff59c4fd55fe"
+     }
+    },
+    {
+     "seq": 6,
+     "kind": "started",
+     "at": 1795912733615,
+     "prev": "efcd6091e13f0641b78ae19b4784d7eb63954a9dc76a533eace6a41713a8be59",
+     "hash": "30a1e751696c794de0fe9ca3e5697be07fd64970eb66526ecd43e6ae0ed220fc",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "bd95166ccfefd022f61863830acab0729fc9d4881770b7cd807dcc15a0acb27e"
+     }
+    },
+    {
+     "seq": 7,
+     "kind": "started",
+     "at": 1795921071449,
+     "prev": "30a1e751696c794de0fe9ca3e5697be07fd64970eb66526ecd43e6ae0ed220fc",
+     "hash": "cacd8eefb7a5ed62b0d9067b70ec5ee27566455332f5bf669e9c513001345946",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "cd82795194ee19fe13f1b35ab2f653f0c96795953157e54a969a5332da2f7e6b"
+     }
+    },
+    {
+     "seq": 8,
+     "kind": "started",
+     "at": 1795927937122,
+     "prev": "cacd8eefb7a5ed62b0d9067b70ec5ee27566455332f5bf669e9c513001345946",
+     "hash": "a7a7af39b7c4e661e3f5d145ae93fe1873e58243a2850c28661027ddd44604ac",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "ccaf586200829daf7b32231ca8de99463b6d46ca1c1a9cec2f9c9d499ed0dc4e"
+     }
+    },
+    {
+     "seq": 9,
+     "kind": "started",
+     "at": 1795936163202,
+     "prev": "a7a7af39b7c4e661e3f5d145ae93fe1873e58243a2850c28661027ddd44604ac",
+     "hash": "d8c24c8f32b46a26a7162f133d7ab130b63350cf032743c6e0ea6097c922bddf",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "a5184b4e64ec6eae7a530b9d1980af0112e9a0bae71212dd9c2c6924207bf4d5"
+     }
+    },
+    {
+     "seq": 10,
+     "kind": "started",
+     "at": 1795942695950,
+     "prev": "d8c24c8f32b46a26a7162f133d7ab130b63350cf032743c6e0ea6097c922bddf",
+     "hash": "1fbe71382d159df453a721dd5df71876f9514df005e8d575c5efb7f165465a4e",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "7aad49ec381271d09640e4173dd33866b8a6487f81de112782e6c5f2b8ce0f88"
+     }
+    },
+    {
+     "seq": 11,
+     "kind": "restarted",
+     "at": 1795947219022,
+     "prev": "1fbe71382d159df453a721dd5df71876f9514df005e8d575c5efb7f165465a4e",
+     "hash": "94440e00382075560d49024135e3fc8f0d4a1e03b566be38fd2ffe634195538d",
+     "detail": {
+      "state_hash_before": "adda7caa422515549001743ffdf88e74c02bc2af007f08dc9193611e189ed5cd",
+      "state_hash_after": "54de35e77c230ff3410499d17445ee57a622230c2b0afbadf4feb1ca5225b177",
+      "state_preserved": false
+     }
+    },
+    {
+     "seq": 12,
+     "kind": "started",
+     "at": 1795948957579,
+     "prev": "94440e00382075560d49024135e3fc8f0d4a1e03b566be38fd2ffe634195538d",
+     "hash": "824ed69a63490f0d3b6e1b13be7f3bf063c8108a9b9e6cba7028534b8697a4b5",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "3b220559929330f219b8cac5bf4d97105dee8d8c995b63fe6366da01e69dfb88"
+     }
+    },
+    {
+     "seq": 13,
+     "kind": "restarted",
+     "at": 1795950657546,
+     "prev": "824ed69a63490f0d3b6e1b13be7f3bf063c8108a9b9e6cba7028534b8697a4b5",
+     "hash": "e101e52763259564c633f47e4c905d5fe0737320fb1b291dd258d0dbfdfda4c7",
+     "detail": {
+      "state_hash_before": "662035e0ef0a24378818ce682a3e8f5baec7103b4f350dc648250f57a5b8d331",
+      "state_hash_after": "1d0e0d28f74bd3107408e15cbc646c846862ff603e5352eafc8d76bab4083258",
+      "state_preserved": false
+     }
+    },
+    {
+     "seq": 14,
+     "kind": "started",
+     "at": 1795956393415,
+     "prev": "e101e52763259564c633f47e4c905d5fe0737320fb1b291dd258d0dbfdfda4c7",
+     "hash": "967a629ea5d76d9395f68afa04886109eb225402c5ae4a88123d14326d939012",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "d051568d67d584bbfc713cdb05ac758e9628ab72f164828a481858dfc320cd33"
+     }
+    },
+    {
+     "seq": 15,
+     "kind": "started",
+     "at": 1795964370020,
+     "prev": "967a629ea5d76d9395f68afa04886109eb225402c5ae4a88123d14326d939012",
+     "hash": "81a6632c8830619cb1bf61263057cd90f28f7b372f21ecda222b6539176b2206",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "dddb0910699f312d715b2a09d7ce15fe39ec67d7cb863cdc50ac88d0c37ea71a"
+     }
+    },
+    {
+     "seq": 16,
+     "kind": "started",
+     "at": 1795972148980,
+     "prev": "81a6632c8830619cb1bf61263057cd90f28f7b372f21ecda222b6539176b2206",
+     "hash": "61aefd3f03de2b6db22568338c0685509f1f7e19040907e157cd99bac83e5fb1",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "cbe9863d43fa69ba5be6ca621dbec4b74f58dc6eeb3d0315e0a66c5a5925c24c"
+     }
+    },
+    {
+     "seq": 17,
+     "kind": "started",
+     "at": 1795978664209,
+     "prev": "61aefd3f03de2b6db22568338c0685509f1f7e19040907e157cd99bac83e5fb1",
+     "hash": "e3b238c6d6c6434cf426bfc20c3d75af73093988bd9b53227664d0c54419dd47",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "63fef1426b893775aaf5ae1d0986cb109dc750029f2002779d0b39014f632167"
+     }
+    },
+    {
+     "seq": 18,
+     "kind": "started",
+     "at": 1795981639134,
+     "prev": "e3b238c6d6c6434cf426bfc20c3d75af73093988bd9b53227664d0c54419dd47",
+     "hash": "8bbbc40deaea0b53d0df0a946f6ab0d9ab4192c51bff34bb539ff061cfbef173",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "ea2b6f95e3d80241b7cde1c2774d5b984e09ed12ad2e2d1edd6355ab194053e1"
+     }
+    },
+    {
+     "seq": 19,
+     "kind": "started",
+     "at": 1795981749536,
+     "prev": "8bbbc40deaea0b53d0df0a946f6ab0d9ab4192c51bff34bb539ff061cfbef173",
+     "hash": "3c7f0f7a7ef5d6cf7051d9e88a43b63c115b7c5d6666fc4407a35d7b67f82a89",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "3410de733603975e17cbd6bd9384afe8ee81d1e7c09abc83c89dddcbb5c2f080"
+     }
+    },
+    {
+     "seq": 20,
+     "kind": "started",
+     "at": 1795982052800,
+     "prev": "3c7f0f7a7ef5d6cf7051d9e88a43b63c115b7c5d6666fc4407a35d7b67f82a89",
+     "hash": "96b55e562ce26a40444e2902af558fc3388c287102cf2880253b53e2e2dd2e47",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "df7c7187d3ae4a455263e17a205d073b93c0fbb26fc8b56aa7240028c0071608"
+     }
+    },
+    {
+     "seq": 21,
+     "kind": "started",
+     "at": 1795982896131,
+     "prev": "96b55e562ce26a40444e2902af558fc3388c287102cf2880253b53e2e2dd2e47",
+     "hash": "448de7d71e696d9a5b5ec47537fa204cbedb7500935d4471aea612b64301c9c5",
+     "detail": {
+      "reason": "door-restart-recovery",
+      "state_hash": "b408617793ef9e0c2c81f272719485466caac61069e6d0636267d9f8bb65c6c6"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_e11a298a7a9a59357c": {
+   "id": "vm_e11a298a7a9a59357c",
+   "name": "keeper-proof-daemon",
+   "size": "nano",
+   "image": "daemon-node",
+   "region": "iron-01",
+   "account": "acc_d05c66adf655ef5e72",
+   "profile": "agent-worker",
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795894496480,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": {
+    "interval_ms": 2000,
+    "label": "keeper production proof (live legs)",
+    "policy": {
+     "load_threshold": 40,
+     "max_interval_x": 4
+    }
+   },
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795894496480,
+     "prev": "genesis",
+     "hash": "6075226e0cae85f99fc750a53bbcb74d1f87abea8709f5d584ccbf6c4c74f877",
+     "detail": {
+      "name": "keeper-proof-daemon",
+      "size": "nano",
+      "image": "daemon-node",
+      "region": "iron-01",
+      "profile": "agent-worker"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795894534317,
+     "prev": "6075226e0cae85f99fc750a53bbcb74d1f87abea8709f5d584ccbf6c4c74f877",
+     "hash": "e53be5a4192b2a19618f2f26a45c416d6502d6c58bde151c6a373d1184bc42f9",
+     "detail": {
+      "state_hash": "122de81e202f14098f7da64ad9a2e1d5e5971645a8c78d8420cbffba370add0c"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_kilnrepo_proof": {
+   "id": "vm_kilnrepo_proof",
+   "name": "kiln-repo-proof",
+   "size": "nano",
+   "image": "wasm-kernel",
+   "region": "iron-01",
+   "account": "auro/blockchain-vms",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980092739,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980092739,
+     "prev": "genesis",
+     "hash": "9d799f4cd6f84734276c6d401f52286ba1517670c211e7b94c02a3b753f7593f",
+     "detail": {
+      "name": "kiln-repo-proof",
+      "size": "nano",
+      "image": "wasm-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795980096131,
+     "prev": "9d799f4cd6f84734276c6d401f52286ba1517670c211e7b94c02a3b753f7593f",
+     "hash": "aabcc3203d60f4bce171aec8d68a93adaf50d8c991314955d7cc1fd1f9b9b555",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_kilnrepo_diag": {
+   "id": "vm_kilnrepo_diag",
+   "name": "diag",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/blockchain-vms",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980104817,
+   "state": {},
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980104817,
+     "prev": "genesis",
+     "hash": "70b45c6ab271bfa463e326ed1428af63c1a6db9b17ba8bc9f0462bc4e8028ed4",
+     "detail": {
+      "name": "diag",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980106713,
+     "prev": "70b45c6ab271bfa463e326ed1428af63c1a6db9b17ba8bc9f0462bc4e8028ed4",
+     "hash": "ca1aedc15a3aea6e087e926e84899c1084adf9c8e457c9cd7707d2f6a7ba6230",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_d6cbb6e29445",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795980109536,
+     "prev": "ca1aedc15a3aea6e087e926e84899c1084adf9c8e457c9cd7707d2f6a7ba6230",
+     "hash": "2a237af71b4784648b42db3055aead827e3907495c2d9257f3444b61261f0683",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795980121025,
+     "prev": "2a237af71b4784648b42db3055aead827e3907495c2d9257f3444b61261f0683",
+     "hash": "f306ef8cb61803e8a4c4c681145ecbcbf351fda62cad7ca67b7b8a26887f8661",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_kilnrepo_diag2": {
+   "id": "vm_kilnrepo_diag2",
+   "name": "diag2",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/blockchain-vms",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980127814,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980127814,
+     "prev": "genesis",
+     "hash": "d9f5e2e9d774716e68ead85e0a8b92e0bf44babbc56559a8278ed3e1f1933936",
+     "detail": {
+      "name": "diag2",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980132336,
+     "prev": "d9f5e2e9d774716e68ead85e0a8b92e0bf44babbc56559a8278ed3e1f1933936",
+     "hash": "8423456536fbf039f1b457781aa059509202a47d19e246202dfd53990424ff9d",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_f754d38510bc",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795980132400,
+     "prev": "8423456536fbf039f1b457781aa059509202a47d19e246202dfd53990424ff9d",
+     "hash": "deb9359765f20ff697d6dceb0994f27e28d442406bd7f726c9e7a126bd798d08",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_kilnrepo_diag3": {
+   "id": "vm_kilnrepo_diag3",
+   "name": "diag3",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/blockchain-vms",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980154449,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980154449,
+     "prev": "genesis",
+     "hash": "cdbd1f2404282d3858fc9a316886e1797b717c550a5361b264bff38485479cea",
+     "detail": {
+      "name": "diag3",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795980163018,
+     "prev": "cdbd1f2404282d3858fc9a316886e1797b717c550a5361b264bff38485479cea",
+     "hash": "6891e9431b154fcffff2b07252eee284d244b217d8fd4c4ed3d3567a82984631",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_kilnrepo_diag4": {
+   "id": "vm_kilnrepo_diag4",
+   "name": "diag4",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/blockchain-vms",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980181938,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980181938,
+     "prev": "genesis",
+     "hash": "e39647dd2511228b800d83dab08709a5f66bd02363f37102d6280fe1f48e5983",
+     "detail": {
+      "name": "diag4",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980195523,
+     "prev": "e39647dd2511228b800d83dab08709a5f66bd02363f37102d6280fe1f48e5983",
+     "hash": "5bde3e6f071c984b48f32ace21ec49bddd935ce536b99928967bf62eb53fc588",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_96d4a6bdf744",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795980195623,
+     "prev": "5bde3e6f071c984b48f32ace21ec49bddd935ce536b99928967bf62eb53fc588",
+     "hash": "4d9ea35cbb053a7c0a354ee4f49375673a382faf254ef9d6b43322988c6d9912",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_kilnrepo_diag5": {
+   "id": "vm_kilnrepo_diag5",
+   "name": "diag5",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/blockchain-vms",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980214311,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980214311,
+     "prev": "genesis",
+     "hash": "f5aa9ab4aa5d755af9d3d8a270241c150c8b3d7a7e7c29554272b5d008b66a70",
+     "detail": {
+      "name": "diag5",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980220607,
+     "prev": "f5aa9ab4aa5d755af9d3d8a270241c150c8b3d7a7e7c29554272b5d008b66a70",
+     "hash": "c538737b3c7450d427c9a6380e00e53a826bd4dd393fea9a8436f5ca60267298",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_59828a202644",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795980222875,
+     "prev": "c538737b3c7450d427c9a6380e00e53a826bd4dd393fea9a8436f5ca60267298",
+     "hash": "428eaab50167d5616d7f27d660e574a7645c217fc1a30b8822ddc38a8fdc3716",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_alpha_469fcdbc": {
+   "id": "vm_alpha_469fcdbc",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980526515,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980526515,
+     "prev": "genesis",
+     "hash": "8cc6ac623f3292e31c34617389fbed98affa89f13b0184245fa1f6d77324e492",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980530111,
+     "prev": "8cc6ac623f3292e31c34617389fbed98affa89f13b0184245fa1f6d77324e492",
+     "hash": "b58c510f23e2c99a22d002d4b17bc8e5243084ba77586878675def49da1d61e1",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_136ddb6d38ed",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795980530122,
+     "prev": "b58c510f23e2c99a22d002d4b17bc8e5243084ba77586878675def49da1d61e1",
+     "hash": "de94b4efe6f637d10557949cdc83e2cece0501f9d162e92cee496bd374456375",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795980530130,
+     "prev": "de94b4efe6f637d10557949cdc83e2cece0501f9d162e92cee496bd374456375",
+     "hash": "2112c02bf59e0d08bf597f6fdd48e7e146e1cf44be261268983f51102c44f261",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795980532467,
+     "prev": "2112c02bf59e0d08bf597f6fdd48e7e146e1cf44be261268983f51102c44f261",
+     "hash": "1c763fa1d53e26a8d42e5683508afd1a75d0f29fb2f4316f622fe1d8dc6d5df4",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_bf56a2187a41",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795980540173,
+     "prev": "1c763fa1d53e26a8d42e5683508afd1a75d0f29fb2f4316f622fe1d8dc6d5df4",
+     "hash": "e7a30aa14c222d4f625ba05c9c47fce933d5aecdb7b5ab43ceabcea9fda529e3",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_beta_5d5c83a2": {
+   "id": "vm_beta_5d5c83a2",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980532490,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980532490,
+     "prev": "genesis",
+     "hash": "679eb7bd388add6980a66f867f07f0708eee7bcad7436735d7e7d0f5d8d2594b",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980537494,
+     "prev": "679eb7bd388add6980a66f867f07f0708eee7bcad7436735d7e7d0f5d8d2594b",
+     "hash": "d8cba198dce1660a3720e61f38ead24f353e95b7f43a01e6690e23e950d49927",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_5fa0f2ba6fa2",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795980540088,
+     "prev": "d8cba198dce1660a3720e61f38ead24f353e95b7f43a01e6690e23e950d49927",
+     "hash": "49ae2c28d1f15b700447a19b9086f6e88db96b85300da40825140bb8f83fddac",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_5b200425baa4",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795980540338,
+     "prev": "49ae2c28d1f15b700447a19b9086f6e88db96b85300da40825140bb8f83fddac",
+     "hash": "76dae3ebea75d6b55e737e6d7c430c841eb3b159ee5090bca031c43cf26b7097",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_alpha_557307a2": {
+   "id": "vm_alpha_557307a2",
+   "name": "alpha-chain-aware",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980644134,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980644134,
+     "prev": "genesis",
+     "hash": "f39c7561ec3aa9ff4bc051e1a0127d18645a34dc28aa10600374d1ec95cb5b3e",
+     "detail": {
+      "name": "alpha-chain-aware",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980671083,
+     "prev": "f39c7561ec3aa9ff4bc051e1a0127d18645a34dc28aa10600374d1ec95cb5b3e",
+     "hash": "e208553ee7df15f90379bfeef0dcb548f930ba7236b62fad6f0751283635c6b0",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_47cc6ea867ce",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795980671141,
+     "prev": "e208553ee7df15f90379bfeef0dcb548f930ba7236b62fad6f0751283635c6b0",
+     "hash": "5f784d0b766711d5a4644c160265fe1f449f174e2c7ae74ff7cf6dc77ba9ffcb",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_alpha_4ace793b": {
+   "id": "vm_alpha_4ace793b",
+   "name": "alpha-chain-aware",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795980882658,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795980882658,
+     "prev": "genesis",
+     "hash": "b47b5f278ad101f7c00204f070083a047e1bf61235860bf625a51a7fb41bb4dc",
+     "detail": {
+      "name": "alpha-chain-aware",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795980937478,
+     "prev": "b47b5f278ad101f7c00204f070083a047e1bf61235860bf625a51a7fb41bb4dc",
+     "hash": "d1b1ceda23bd147739acde1e598fec3123b3ac614b8659a74375e32bc0c537ad",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_484177e48fd6",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795980937523,
+     "prev": "d1b1ceda23bd147739acde1e598fec3123b3ac614b8659a74375e32bc0c537ad",
+     "hash": "c0c4b49bd17526999e9be6181062cb54fcd76db2382873253481e5448eaf1a42",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_step1_proof": {
+   "id": "vm_step1_proof",
+   "name": "step1-proof",
+   "size": "nano",
+   "image": "wasm-kernel",
+   "region": "iron-01",
+   "account": "acc_buildlane",
+   "profile": null,
+   "envelope": null,
+   "status": "destroyed",
+   "created_at": 1795981654444,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981654444,
+     "prev": "genesis",
+     "hash": "8986b632820294108f4cb257476f0e8b0e99f4d36baf4a566e95b3ebbf58dd6f",
+     "detail": {
+      "name": "step1-proof",
+      "size": "nano",
+      "image": "wasm-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981656690,
+     "prev": "8986b632820294108f4cb257476f0e8b0e99f4d36baf4a566e95b3ebbf58dd6f",
+     "hash": "bce7beaca1dbcd3a646247f22bee1ee2c1c4b8138a4d48a2543f2433280890ec",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_97d07b1affd2",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981656725,
+     "prev": "bce7beaca1dbcd3a646247f22bee1ee2c1c4b8138a4d48a2543f2433280890ec",
+     "hash": "5c3b9b34ebab431e1dbc7b2c6dadc1b4f633df2e89ccfd5f84e5dd1b3aa56a70",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ],
+   "blind": false
+  },
+  "vm_s2_alpha": {
+   "id": "vm_s2_alpha",
+   "name": "s2-alpha",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981759264,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981759264,
+     "prev": "genesis",
+     "hash": "3b1c469f1159e9a162d82fe6603b8cb10fca04e4a958b6da80dbbccd09a22d3f",
+     "detail": {
+      "name": "s2-alpha",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981761996,
+     "prev": "3b1c469f1159e9a162d82fe6603b8cb10fca04e4a958b6da80dbbccd09a22d3f",
+     "hash": "55e94546b2fff5ff8fb724190b666b3ee3bc1207bb790910df86b194c997f447",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_850d8a12df57",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981762027,
+     "prev": "55e94546b2fff5ff8fb724190b666b3ee3bc1207bb790910df86b194c997f447",
+     "hash": "4b1c1065ca488fa50465694d953806657d4f6dd85625388fe9abce30ecc9ad15",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_s2_beta": {
+   "id": "vm_s2_beta",
+   "name": "s2-beta",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981759280,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981759280,
+     "prev": "genesis",
+     "hash": "1753e20ec561e9d59ed7592ae4db53744ddb24fd0b138d7ca04ab9142c5b76ad",
+     "detail": {
+      "name": "s2-beta",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795981762030,
+     "prev": "1753e20ec561e9d59ed7592ae4db53744ddb24fd0b138d7ca04ab9142c5b76ad",
+     "hash": "02edb4b62cd33c067988484dd23b4e727713580fba1a032020cee1832db862fb",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_s3_trader": {
+   "id": "vm_s3_trader",
+   "name": "s3-trader",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "acc_buildlane",
+   "profile": "trader",
+   "envelope": {
+    "size_cap": 1,
+    "exposure_cap": 2,
+    "day_loss_stop": 1
+   },
+   "blind": true,
+   "status": "destroyed",
+   "created_at": 1795981772010,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981772010,
+     "prev": "genesis",
+     "hash": "9d0398709e198bcc2810e07cbfce1c643bea99295e0a943e6357ee2f26232536",
+     "detail": {
+      "name": "s3-trader",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01",
+      "profile": "trader",
+      "envelope": {
+       "size_cap": 1,
+       "exposure_cap": 2,
+       "day_loss_stop": 1
+      },
+      "blind": true
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981774326,
+     "prev": "9d0398709e198bcc2810e07cbfce1c643bea99295e0a943e6357ee2f26232536",
+     "hash": "6131e69a70f4a4d01e4e3229c6bb16341c21621ec1012bd483000349220dad8d",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_b648b26448c9",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "blind": true,
+      "args_hash": "40f75211a914ceb8a5c3c468466fd5ddd0d38f6592b9d97af9e1c5eb6020cecb",
+      "code_hash": "e1470c5c4889b017a36528fe6f245da314f86fc4186b35790aea9d7d58889dc4"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981776620,
+     "prev": "6131e69a70f4a4d01e4e3229c6bb16341c21621ec1012bd483000349220dad8d",
+     "hash": "7093826a1a789a42a6eae7ece2ab4dfa35f63400b6e94e66e0549d0559425594",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_s3_plain": {
+   "id": "vm_s3_plain",
+   "name": "s3-plain",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "acc_buildlane",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981774354,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981774354,
+     "prev": "genesis",
+     "hash": "d6eabfc0d211373772094da61ad69a1711ad03c2998a6d6d18305ecd2fb70b29",
+     "detail": {
+      "name": "s3-plain",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981776551,
+     "prev": "d6eabfc0d211373772094da61ad69a1711ad03c2998a6d6d18305ecd2fb70b29",
+     "hash": "b49af17d58bc4ea6386ebe96987210e280716612dd8569cf86d14068ab7be75e",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_903b60ddca92",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981776629,
+     "prev": "b49af17d58bc4ea6386ebe96987210e280716612dd8569cf86d14068ab7be75e",
+     "hash": "074e556c1b659320a79e8ea69cf96cbe415a3fc5c0708a67081fa1d3d5bd3fad",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_s3_explicit": {
+   "id": "vm_s3_explicit",
+   "name": "s3-explicit",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "acc_buildlane",
+   "profile": null,
+   "envelope": null,
+   "blind": true,
+   "status": "destroyed",
+   "created_at": 1795981776572,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981776572,
+     "prev": "genesis",
+     "hash": "22ba706ace1faa66d69b02c6e18c3adff5f058623229d70ba87fcbc179e3a05a",
+     "detail": {
+      "name": "s3-explicit",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01",
+      "blind": true
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795981776641,
+     "prev": "22ba706ace1faa66d69b02c6e18c3adff5f058623229d70ba87fcbc179e3a05a",
+     "hash": "ca51d386b47de42a3058f467ae487b90c6eb047b660d479db9e80f41ef1548f3",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_keys_beta": {
+   "id": "vm_keys_beta",
+   "name": "keys-beta",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981799873,
+   "state": {},
+   "version": 7,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981799873,
+     "prev": "genesis",
+     "hash": "bf22a9a37fbca6f4d8ba862cdd2ed770652d6cbb2b15e6c3c038525dd55ccfe2",
+     "detail": {
+      "name": "keys-beta",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795981799930,
+     "prev": "bf22a9a37fbca6f4d8ba862cdd2ed770652d6cbb2b15e6c3c038525dd55ccfe2",
+     "hash": "aafea65b593dc0cc7c3fb60c233e9ce2ecead7ae17ea783c60a0e91819eadaae",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981836831,
+     "prev": "aafea65b593dc0cc7c3fb60c233e9ce2ecead7ae17ea783c60a0e91819eadaae",
+     "hash": "51d252764995b0c03917cad8f8ef1656652d29f5a0e642cd5b5a034460ba3095",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795981857439,
+     "prev": "51d252764995b0c03917cad8f8ef1656652d29f5a0e642cd5b5a034460ba3095",
+     "hash": "dec68b25c3df5f2e263f14590c55a414fc1dfa3016137eebf04b32b9ecd8885d",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "destroyed",
+     "at": 1795981857751,
+     "prev": "dec68b25c3df5f2e263f14590c55a414fc1dfa3016137eebf04b32b9ecd8885d",
+     "hash": "cd5f34c046cabb3398e3283443558f601a164b6b9a4902a3051d374aff8127ea",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795981894283,
+     "prev": "cd5f34c046cabb3398e3283443558f601a164b6b9a4902a3051d374aff8127ea",
+     "hash": "7a2c73561e8fcb1c1fb2da44a8285c25825209d489c1840b8e2f88853c6bd6f7",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 6,
+     "kind": "destroyed",
+     "at": 1795981894316,
+     "prev": "7a2c73561e8fcb1c1fb2da44a8285c25825209d489c1840b8e2f88853c6bd6f7",
+     "hash": "fd6af632d7bb03632d2b94a39c8aeb6f88a44b5753d2d19c8c74aa2d858e0a0d",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_alpha_74805e24": {
+   "id": "vm_alpha_74805e24",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981800336,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981800336,
+     "prev": "genesis",
+     "hash": "e070f498a64f9adc560dec9e10b6b12d9c1b7de4425a97a19eb4e160aa2b2fb3",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981807308,
+     "prev": "e070f498a64f9adc560dec9e10b6b12d9c1b7de4425a97a19eb4e160aa2b2fb3",
+     "hash": "9a71c42ea33a1c3e2ddf5c57f2335b7b258a170e5f41c6784079967fb9d7bd58",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_e920657a0d91",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795981807315,
+     "prev": "9a71c42ea33a1c3e2ddf5c57f2335b7b258a170e5f41c6784079967fb9d7bd58",
+     "hash": "e690d3f91a59a83da46661c3d3c20e0779cf00c8ef2aa811c4856c9bb7947eaf",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795981807325,
+     "prev": "e690d3f91a59a83da46661c3d3c20e0779cf00c8ef2aa811c4856c9bb7947eaf",
+     "hash": "7838dcb0b6bb0a35fc4339e618f7aff6b6df4b68eec657e8955ec0c739553c62",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795981809610,
+     "prev": "7838dcb0b6bb0a35fc4339e618f7aff6b6df4b68eec657e8955ec0c739553c62",
+     "hash": "0cb5d42c2ef6b5b03c84479a60361b571ed298e98063aded0244c13a13425dd6",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_cdb710173251",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795981815575,
+     "prev": "0cb5d42c2ef6b5b03c84479a60361b571ed298e98063aded0244c13a13425dd6",
+     "hash": "eaa460e925689cefe63bcdc1dcc45e6d1c8cc921829759ff5121c588a0d55a2e",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_beta_351fdded": {
+   "id": "vm_beta_351fdded",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981809734,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981809734,
+     "prev": "genesis",
+     "hash": "2cb4b555a0314c53b4799df4fddbca5fec641c7ff8a6cc1e9a4f184e3a89b678",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981813107,
+     "prev": "2cb4b555a0314c53b4799df4fddbca5fec641c7ff8a6cc1e9a4f184e3a89b678",
+     "hash": "a809495b56c8e3f1beaa5934444b5b07ce9fb55da40a52794a01a458b95a73b2",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_379f5708f9b2",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795981815536,
+     "prev": "a809495b56c8e3f1beaa5934444b5b07ce9fb55da40a52794a01a458b95a73b2",
+     "hash": "74bff2e1b0c540fddfb1b061c53399ef850d2d73e110ff416aef650749ef1891",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_9459436d945e",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795981815589,
+     "prev": "74bff2e1b0c540fddfb1b061c53399ef850d2d73e110ff416aef650749ef1891",
+     "hash": "20bff06ad57fd49136bc8874e6c6007f9c49cfc6d86352cc4883101358426b5e",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ]
+  },
+  "vm_alpha_f22bb07d": {
+   "id": "vm_alpha_f22bb07d",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981837240,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981837240,
+     "prev": "genesis",
+     "hash": "21c3ca2127eae2746c992aee8294129290fbf4baa295b6c031efb3591f27af18",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981840755,
+     "prev": "21c3ca2127eae2746c992aee8294129290fbf4baa295b6c031efb3591f27af18",
+     "hash": "50413e42ed9c5640e866e4b24d5414b3455ddad8bc531d500e81aa37436d1901",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_f599e309fa65",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795981840761,
+     "prev": "50413e42ed9c5640e866e4b24d5414b3455ddad8bc531d500e81aa37436d1901",
+     "hash": "4f8b63dd29cfdab7a5afb088df2cc463a8237504ef7365914c6fb9247414dff8",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795981840768,
+     "prev": "4f8b63dd29cfdab7a5afb088df2cc463a8237504ef7365914c6fb9247414dff8",
+     "hash": "de92077b81ef13ebf465bd320d213bc60dd2670739f277d3a24492bba188d603",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795981843224,
+     "prev": "de92077b81ef13ebf465bd320d213bc60dd2670739f277d3a24492bba188d603",
+     "hash": "0de56b7f42d5d47d8f6eeb7fe9dd6a44e1f984a352e426687db68760f706c66a",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_500cae76b7e5",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795981848889,
+     "prev": "0de56b7f42d5d47d8f6eeb7fe9dd6a44e1f984a352e426687db68760f706c66a",
+     "hash": "059fca577a20680be9273281144bc97cb6c6211ab995c968f7b65ced2636e6b8",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_beta_4af8eff5": {
+   "id": "vm_beta_4af8eff5",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981843255,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981843255,
+     "prev": "genesis",
+     "hash": "4812fb8b5d65de87b3e3480e736b10b29ad347aed756696a42a2e478a9e3510c",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981846537,
+     "prev": "4812fb8b5d65de87b3e3480e736b10b29ad347aed756696a42a2e478a9e3510c",
+     "hash": "30622f2f70de3332a161b232b22870844135f63b370332dd0dc8868d0f9aee12",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_0c3f860875cd",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795981848875,
+     "prev": "30622f2f70de3332a161b232b22870844135f63b370332dd0dc8868d0f9aee12",
+     "hash": "deb5aeb9896b9a08e871c127de1788c9b95c93cb2569165bbc7b0c319f518c54",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_de3b3368092e",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795981848903,
+     "prev": "deb5aeb9896b9a08e871c127de1788c9b95c93cb2569165bbc7b0c319f518c54",
+     "hash": "a804b12850863d7850b9a188b6afdb5745ed804412f20533dee6307f269eb7ca",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ]
+  },
+  "vm_alpha_09e0a5dd": {
+   "id": "vm_alpha_09e0a5dd",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981858209,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981858209,
+     "prev": "genesis",
+     "hash": "ae09e37af58cc4d3bdc5daded47dd592dbcc9fb6328036223a32e1c044878614",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981861820,
+     "prev": "ae09e37af58cc4d3bdc5daded47dd592dbcc9fb6328036223a32e1c044878614",
+     "hash": "e82f828e4508ab4b1b91370d43a1577b0a30a8c00e07b140952fc9c4043a6169",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_9a1b6eaf1f5c",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795981861830,
+     "prev": "e82f828e4508ab4b1b91370d43a1577b0a30a8c00e07b140952fc9c4043a6169",
+     "hash": "241a54aebab597b04c10e0d459d7df3a42bcbda96dbea5da99f81c0c9786783c",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795981861842,
+     "prev": "241a54aebab597b04c10e0d459d7df3a42bcbda96dbea5da99f81c0c9786783c",
+     "hash": "51d0fe2841f36303be7e3ae1d1e88e4c721ff57734e67f7206f9076769cc78a0",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795981868259,
+     "prev": "51d0fe2841f36303be7e3ae1d1e88e4c721ff57734e67f7206f9076769cc78a0",
+     "hash": "00e143b5c7d6bcc7d39cb77cf9cf5a28eaf14bb8b66789ec66dcbecdf84862a5",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_7712357faa6a",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795981876364,
+     "prev": "00e143b5c7d6bcc7d39cb77cf9cf5a28eaf14bb8b66789ec66dcbecdf84862a5",
+     "hash": "9d31a1c823f389168d292ca6ccfc5740b1414c93d8e10adb61288f6bd0257ecb",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_beta_4d294ee6": {
+   "id": "vm_beta_4d294ee6",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981868298,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981868298,
+     "prev": "genesis",
+     "hash": "2151b00ac76b9f7f887dff2668f2a4bfcccc157e48f54d55e190479722d4c814",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981871056,
+     "prev": "2151b00ac76b9f7f887dff2668f2a4bfcccc157e48f54d55e190479722d4c814",
+     "hash": "4621f2826466e350d40b99052ebc640f93211a4d8d7729a73cc55392e4bdf5a4",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_a5b507803180",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795981876349,
+     "prev": "4621f2826466e350d40b99052ebc640f93211a4d8d7729a73cc55392e4bdf5a4",
+     "hash": "5979c1ffd04cca06e83d39882b12494ba709ba2f3ca58994ef83fc60b19a8c68",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_a85d45f3ee9c",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795981876371,
+     "prev": "5979c1ffd04cca06e83d39882b12494ba709ba2f3ca58994ef83fc60b19a8c68",
+     "hash": "6fcfe44f1fe5943cb30bfa49f799d6c192dc8c42ade308957c51ea84a1df5ff5",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ]
+  },
+  "vm_blind_trader": {
+   "id": "vm_blind_trader",
+   "name": "blind-trader",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/proofs",
+   "profile": "trader",
+   "envelope": {
+    "size_cap": 1,
+    "exposure_cap": 2,
+    "day_loss_stop": 1
+   },
+   "blind": true,
+   "status": "destroyed",
+   "created_at": 1795981876648,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981876648,
+     "prev": "genesis",
+     "hash": "08f2df650549da8fec8b38f31f8cd98eaef2765a74be8cb5b9ee5eecd71ae396",
+     "detail": {
+      "name": "blind-trader",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01",
+      "profile": "trader",
+      "envelope": {
+       "size_cap": 1,
+       "exposure_cap": 2,
+       "day_loss_stop": 1
+      },
+      "blind": true
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981879359,
+     "prev": "08f2df650549da8fec8b38f31f8cd98eaef2765a74be8cb5b9ee5eecd71ae396",
+     "hash": "3b3c002c711574a57ba0cd3b47202453fc46643d754a2006fb6090fa7e203306",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_c3112648a649",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "blind": true,
+      "args_hash": "a3596cdc43069ef170291512a89a7e40411603134a3507a6b583a2d07566b173",
+      "code_hash": "e1470c5c4889b017a36528fe6f245da314f86fc4186b35790aea9d7d58889dc4"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981881519,
+     "prev": "3b3c002c711574a57ba0cd3b47202453fc46643d754a2006fb6090fa7e203306",
+     "hash": "fc0e638532355f7dd895dd9daefc3c54fb946c6a1d04949461f49868c7c0f495",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_blind_plain": {
+   "id": "vm_blind_plain",
+   "name": "blind-plain",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/proofs",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981879427,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981879427,
+     "prev": "genesis",
+     "hash": "4d5a4c8291b74b604069fcfea8071d521a611d72a20b577fc421f278a630bd48",
+     "detail": {
+      "name": "blind-plain",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981881505,
+     "prev": "4d5a4c8291b74b604069fcfea8071d521a611d72a20b577fc421f278a630bd48",
+     "hash": "3e23e683e4510abefaf357050c6f11b7c369de774357695777d770a5f59942cc",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_8efeca9b20bc",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795981881524,
+     "prev": "3e23e683e4510abefaf357050c6f11b7c369de774357695777d770a5f59942cc",
+     "hash": "ef3e657dee6db5b16865ffae67e3b167de3abd62be9d32a187a76ff535ee6a3a",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_keys_beta_5f1350": {
+   "id": "vm_keys_beta_5f1350",
+   "name": "keys-beta",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981906346,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981906346,
+     "prev": "genesis",
+     "hash": "0a1e17d3173c0553192fa4372b450f63b5ac2809c4aed3c42ef3cff88188bff1",
+     "detail": {
+      "name": "keys-beta",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795981906401,
+     "prev": "0a1e17d3173c0553192fa4372b450f63b5ac2809c4aed3c42ef3cff88188bff1",
+     "hash": "096c31cebf2776912adcf585f234f671e473a63ec3c0cea1cf8820f44f19482f",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_alpha_3966c34c": {
+   "id": "vm_alpha_3966c34c",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981906754,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981906754,
+     "prev": "genesis",
+     "hash": "90dc7724e81e6b95c5d8d6056263ab067efe2642bca955b262a736ba3cab5b05",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981910573,
+     "prev": "90dc7724e81e6b95c5d8d6056263ab067efe2642bca955b262a736ba3cab5b05",
+     "hash": "a151e0ba53bda570280ae7d66b6211e00094144e75328c83ee4e5e2d5837614e",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_b95d8980beea",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795981910583,
+     "prev": "a151e0ba53bda570280ae7d66b6211e00094144e75328c83ee4e5e2d5837614e",
+     "hash": "537a1259aa82dc3aaf62f53fb2ad69e34a35f21e081cf70f8a69cea5223131b0",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795981910596,
+     "prev": "537a1259aa82dc3aaf62f53fb2ad69e34a35f21e081cf70f8a69cea5223131b0",
+     "hash": "cc60bb783b062240e91079b0d9c248e8a86b8dd3cd2b608a5c1e4e50fba089c0",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795981912768,
+     "prev": "cc60bb783b062240e91079b0d9c248e8a86b8dd3cd2b608a5c1e4e50fba089c0",
+     "hash": "638da6644566a9d16f85a377681955700e7cc75230875dd9409edd6509488c85",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_731dcfdfaf7e",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795981917313,
+     "prev": "638da6644566a9d16f85a377681955700e7cc75230875dd9409edd6509488c85",
+     "hash": "c5a3f26b3df4bae1c92226cc0b7d982e0a570c1843ee7a91c69bfa891778d021",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_beta_b57b76d9": {
+   "id": "vm_beta_b57b76d9",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981912798,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981912798,
+     "prev": "genesis",
+     "hash": "7d9e32e75e7ce3750c748d3e772069efdd69b3ff9cecdbd9c7c0e6f4e29b5d3a",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981915085,
+     "prev": "7d9e32e75e7ce3750c748d3e772069efdd69b3ff9cecdbd9c7c0e6f4e29b5d3a",
+     "hash": "09757aa02c813d0ec019d2bf7bb8d9c453c51b1b5884ca951ed2bdb7025f6a0f",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_ae30af5fc8f2",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795981917305,
+     "prev": "09757aa02c813d0ec019d2bf7bb8d9c453c51b1b5884ca951ed2bdb7025f6a0f",
+     "hash": "259ef1ae505d5e141b12466be3181c1f49ca30a24daa37221aa92963eb956d83",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_3ff11ef5cd4a",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795981917318,
+     "prev": "259ef1ae505d5e141b12466be3181c1f49ca30a24daa37221aa92963eb956d83",
+     "hash": "a4507628a8f09a196e042dce6630ff33e88f974b07ea4383d226e5db0ee8e1ca",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ]
+  },
+  "vm_keys_beta_4cd7e5": {
+   "id": "vm_keys_beta_4cd7e5",
+   "name": "keys-beta",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981951748,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981951748,
+     "prev": "genesis",
+     "hash": "00a214fc30dedd3898a9f92a778f92dbcd42832f11933484084c6064df95f5ad",
+     "detail": {
+      "name": "keys-beta",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795981951826,
+     "prev": "00a214fc30dedd3898a9f92a778f92dbcd42832f11933484084c6064df95f5ad",
+     "hash": "27a7a9f7a54faea977d98d2d24fa29044894e69f870b71993ed998a3754409cb",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_alpha_aa6fba68": {
+   "id": "vm_alpha_aa6fba68",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981952426,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981952426,
+     "prev": "genesis",
+     "hash": "d0ae8452c2cc82b063337efc0842771bbcb516e3fb948d0aa271a1ef8d7f7401",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981956665,
+     "prev": "d0ae8452c2cc82b063337efc0842771bbcb516e3fb948d0aa271a1ef8d7f7401",
+     "hash": "9c7b0a445fa642385d6519e90e9e4dfed8e1c7a1437a1475a72152d08a43aed4",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_cefbb84f253a",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795981956673,
+     "prev": "9c7b0a445fa642385d6519e90e9e4dfed8e1c7a1437a1475a72152d08a43aed4",
+     "hash": "2a4807b81ecea9a0a8d2eb66593eaffdc429300815fae76ba8789b736a20896d",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795981956700,
+     "prev": "2a4807b81ecea9a0a8d2eb66593eaffdc429300815fae76ba8789b736a20896d",
+     "hash": "f61662774fa8d02bd6496040b386d7ec4923d05a3693fdfb3d32870b149c2979",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795981962821,
+     "prev": "f61662774fa8d02bd6496040b386d7ec4923d05a3693fdfb3d32870b149c2979",
+     "hash": "f462957ce84559d5be1c5c245fa187135296f377882b835e52a0626aba88f952",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_a969c9219c3b",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795981975850,
+     "prev": "f462957ce84559d5be1c5c245fa187135296f377882b835e52a0626aba88f952",
+     "hash": "4aa1dfbc16e7ab5caaacee54b167914641d551d5794d10f2536ad1bffff23d25",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_beta_1d19122b": {
+   "id": "vm_beta_1d19122b",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795981963040,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795981963040,
+     "prev": "genesis",
+     "hash": "385a7bd8560279abf7d7056382e92eb784eb551ff01f9c564af4d48ade62c120",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795981967211,
+     "prev": "385a7bd8560279abf7d7056382e92eb784eb551ff01f9c564af4d48ade62c120",
+     "hash": "357c3bbc93c4e811abe6807664f12d979da587e3558b230a4f3857af9cf8383e",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_8b536e69ab8a",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795981973366,
+     "prev": "357c3bbc93c4e811abe6807664f12d979da587e3558b230a4f3857af9cf8383e",
+     "hash": "93b8c976d8c19c9f19fd37b6b479890c0fe932b65db81e92f323e4acd89cdc4a",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_12726e87c07a",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795981975909,
+     "prev": "93b8c976d8c19c9f19fd37b6b479890c0fe932b65db81e92f323e4acd89cdc4a",
+     "hash": "f3009e850e527f816169915ca44f557b5dd6d9e6d9ffc380117225bfd9dcb295",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ]
+  },
+  "vm_keys_beta_736d0a": {
+   "id": "vm_keys_beta_736d0a",
+   "name": "keys-beta",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982054922,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982054922,
+     "prev": "genesis",
+     "hash": "8447c7c2f0d74b6d0b4fb7866ebc8180b66617b48b2e79fcdf677b0f5534a5ce",
+     "detail": {
+      "name": "keys-beta",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795982055011,
+     "prev": "8447c7c2f0d74b6d0b4fb7866ebc8180b66617b48b2e79fcdf677b0f5534a5ce",
+     "hash": "0272f371cea3a6dcb297b82facb7223946a1d17a487082ce5c7dee8e2d095156",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_alpha_2f7b17bd": {
+   "id": "vm_alpha_2f7b17bd",
+   "name": "alpha-worker",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/alpha",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982055940,
+   "state": {},
+   "version": 6,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982055940,
+     "prev": "genesis",
+     "hash": "69d42209fdb1bd44d17e91dc090e8693522fdf4b63dd6a80969b50987cb0f7b1",
+     "detail": {
+      "name": "alpha-worker",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795982100233,
+     "prev": "69d42209fdb1bd44d17e91dc090e8693522fdf4b63dd6a80969b50987cb0f7b1",
+     "hash": "f204912492112db6d9ff4cc8021dea51951a50aa5cb8603ab702b5084d24ea4f",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_818b1b624908",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "stopped",
+     "at": 1795982100329,
+     "prev": "f204912492112db6d9ff4cc8021dea51951a50aa5cb8603ab702b5084d24ea4f",
+     "hash": "b27f6474557669e92047f77f6f1282cc8dc859325cb06bf14054eb49acc1adad",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "started",
+     "at": 1795982100344,
+     "prev": "b27f6474557669e92047f77f6f1282cc8dc859325cb06bf14054eb49acc1adad",
+     "hash": "4765c19351b72e9111387359a2f79936d52469c4ff51b3675d28f2bf30e80713",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 4,
+     "kind": "run",
+     "at": 1795982109527,
+     "prev": "4765c19351b72e9111387359a2f79936d52469c4ff51b3675d28f2bf30e80713",
+     "hash": "53748e985466ae40b6a3e4ec39cbd27010e0cd25aadcd6966f8f0dddfa5ad15f",
+     "detail": {
+      "workload": "matrix-kernel",
+      "kiln_invocation": "inv_567913122a8e",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 5,
+     "kind": "destroyed",
+     "at": 1795982117299,
+     "prev": "53748e985466ae40b6a3e4ec39cbd27010e0cd25aadcd6966f8f0dddfa5ad15f",
+     "hash": "31fc436fd0307845033ed0e18c0da3b5cbd84230f119bf0d19b3c68fa6319f35",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_beta_44f5dd04": {
+   "id": "vm_beta_44f5dd04",
+   "name": "beta-counter",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "auro/beta",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982109628,
+   "state": {
+    "count": 2
+   },
+   "version": 4,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982109628,
+     "prev": "genesis",
+     "hash": "543a5245669f87c0f5e0c8493c97955f0620374b44ada157a961a89b6f592bbc",
+     "detail": {
+      "name": "beta-counter",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795982114125,
+     "prev": "543a5245669f87c0f5e0c8493c97955f0620374b44ada157a961a89b6f592bbc",
+     "hash": "43cb7cc6e422d0643c5984c5f7f326b35394dda5382f76971152dff69346d97c",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_13923562e356",
+      "state_hash": "6aea6dfe6561984cdc5c54ead84d47d2cf29e48253ae282aef237404adad4661",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "run",
+     "at": 1795982117142,
+     "prev": "43cb7cc6e422d0643c5984c5f7f326b35394dda5382f76971152dff69346d97c",
+     "hash": "f7846a88d5d1683965d2e019088eddba1cb8f1d402abf022737fb94359d97ea4",
+     "detail": {
+      "workload": "custom",
+      "kiln_invocation": "inv_ac8e6879acad",
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c",
+      "state_committed": true
+     }
+    },
+    {
+     "seq": 3,
+     "kind": "destroyed",
+     "at": 1795982117399,
+     "prev": "f7846a88d5d1683965d2e019088eddba1cb8f1d402abf022737fb94359d97ea4",
+     "hash": "106c69ea4008022a4f65ff71a0c1cd65091f453754d62d1456354a25a4b61da0",
+     "detail": {
+      "state_hash": "57413ce83ee1d989e384dfd3a82c6e2d9052a23c4204706bd2d7df11aa4c2d7c"
+     }
+    }
+   ]
+  },
+  "vm_web_2c14240482a0dc56": {
+   "id": "vm_web_2c14240482a0dc56",
+   "name": "public-proof",
+   "size": "nano",
+   "image": "hash-kernel",
+   "region": "iron-01",
+   "account": "web/req_bbe7de8f6d6f4c5b",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982727506,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982727506,
+     "prev": "genesis",
+     "hash": "ce461969e8c012604d1c947d8135ac6fea3538b856989a49ce523960004c649c",
+     "detail": {
+      "name": "public-proof",
+      "size": "nano",
+      "image": "hash-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795982745233,
+     "prev": "ce461969e8c012604d1c947d8135ac6fea3538b856989a49ce523960004c649c",
+     "hash": "e314c8a69d1a6ac0404ffae9fa509d063ab37be972cbca6c6df81eba053baff7",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_6c4823aa0e87",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795982813728,
+     "prev": "e314c8a69d1a6ac0404ffae9fa509d063ab37be972cbca6c6df81eba053baff7",
+     "hash": "678b5b72b3dfdc15a96578d8720bb8df2cd8357301dc07f3ea7004b17661b852",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_web_0456dc1d430e727e": {
+   "id": "vm_web_0456dc1d430e727e",
+   "name": "quota-0",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "web/req_bbe7de8f6d6f4c5b",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982784620,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982784620,
+     "prev": "genesis",
+     "hash": "79ed815260e272a1d7d61b2018918a49dd47a1ab6230d5dda2d43d3b8bd7d056",
+     "detail": {
+      "name": "quota-0",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795982836965,
+     "prev": "79ed815260e272a1d7d61b2018918a49dd47a1ab6230d5dda2d43d3b8bd7d056",
+     "hash": "4c0a3bece38917ee88de321bb4e8227a9f3fde1245311318abc6b04f0d0266cd",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_web_aa2438eefdad66c3": {
+   "id": "vm_web_aa2438eefdad66c3",
+   "name": "quota-1",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "web/req_bbe7de8f6d6f4c5b",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982790644,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982790644,
+     "prev": "genesis",
+     "hash": "6ed563d49035dd06eeeab1cb4f90564e1c511667fc6abc099474dd4464d79c02",
+     "detail": {
+      "name": "quota-1",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795982838892,
+     "prev": "6ed563d49035dd06eeeab1cb4f90564e1c511667fc6abc099474dd4464d79c02",
+     "hash": "5090e1fdca84cd8efbf4d698dacd4cc61229073099fd9ae621b298215c05d519",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_diag_1": {
+   "id": "vm_diag_1",
+   "name": "diag",
+   "size": "nano",
+   "image": "hash-kernel",
+   "account": "diag/test",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795982876849,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795982876849,
+     "prev": "genesis",
+     "hash": "c0ea192b351e44beb79c20fcefd06626a2b074e297f6c7509a88088c39aadfd0",
+     "detail": {
+      "name": "diag",
+      "size": "nano",
+      "image": "hash-kernel"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795982880573,
+     "prev": "c0ea192b351e44beb79c20fcefd06626a2b074e297f6c7509a88088c39aadfd0",
+     "hash": "fb6edfcf588221f91ebf7d63ac75f4e1eb35c0871a86405622d8737d79e6eb2d",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_4e840de6f7d6",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795982880586,
+     "prev": "fb6edfcf588221f91ebf7d63ac75f4e1eb35c0871a86405622d8737d79e6eb2d",
+     "hash": "a67f52343117f6d4607bbc96cab626cdc49ce56896c936b27fd078f084ab4eba",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_web_65d115dd3eebb505": {
+   "id": "vm_web_65d115dd3eebb505",
+   "name": "public-proof",
+   "size": "nano",
+   "image": "hash-kernel",
+   "region": "iron-01",
+   "account": "web/req_f39d03acac184549",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795983073042,
+   "state": {},
+   "version": 3,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795983073042,
+     "prev": "genesis",
+     "hash": "f74b292f47187ded9aad899db3f0578007be991f93f9afa863104cff2a8bd53a",
+     "detail": {
+      "name": "public-proof",
+      "size": "nano",
+      "image": "hash-kernel",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "run",
+     "at": 1795983093192,
+     "prev": "f74b292f47187ded9aad899db3f0578007be991f93f9afa863104cff2a8bd53a",
+     "hash": "f4a8d020043113841aa3eb70ac44d9f62fdabbcea73047f95bbb16d1513d1157",
+     "detail": {
+      "workload": "hash-kernel",
+      "kiln_invocation": "inv_fbd147c9eab8",
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    },
+    {
+     "seq": 2,
+     "kind": "destroyed",
+     "at": 1795983227097,
+     "prev": "f4a8d020043113841aa3eb70ac44d9f62fdabbcea73047f95bbb16d1513d1157",
+     "hash": "8e1944a5ba828f132daef577a91df0945c4f1cee74b602811c121af0c6b0f65b",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_web_e6c66e58f3378bab": {
+   "id": "vm_web_e6c66e58f3378bab",
+   "name": "quota-0",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "web/req_f39d03acac184549",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795983179432,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795983179432,
+     "prev": "genesis",
+     "hash": "6c4751b636c534302904703dd6c4f8c719b0307be334883acdde4288433097d0",
+     "detail": {
+      "name": "quota-0",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795983241672,
+     "prev": "6c4751b636c534302904703dd6c4f8c719b0307be334883acdde4288433097d0",
+     "hash": "01938f4e37e2773102e94ad34e69b5e296543527abd711f892245658251f6994",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  },
+  "vm_web_88ec0af2b8d76510": {
+   "id": "vm_web_88ec0af2b8d76510",
+   "name": "quota-1",
+   "size": "nano",
+   "image": "node-20",
+   "region": "iron-01",
+   "account": "web/req_f39d03acac184549",
+   "profile": null,
+   "envelope": null,
+   "blind": false,
+   "status": "destroyed",
+   "created_at": 1795983197605,
+   "state": {},
+   "version": 2,
+   "schedule": null,
+   "daemon": null,
+   "daemon_restarts": 0,
+   "chain": [
+    {
+     "seq": 0,
+     "kind": "created",
+     "at": 1795983197605,
+     "prev": "genesis",
+     "hash": "1fc98b783830cb00b51267ac3efd2e38a4c592efcd0429c985bf9c56db159e14",
+     "detail": {
+      "name": "quota-1",
+      "size": "nano",
+      "image": "node-20",
+      "region": "iron-01"
+     }
+    },
+    {
+     "seq": 1,
+     "kind": "destroyed",
+     "at": 1795983246504,
+     "prev": "1fc98b783830cb00b51267ac3efd2e38a4c592efcd0429c985bf9c56db159e14",
+     "hash": "2c9ce2856edd3632e035ccbda116a5cf756fb3fe9cac2a47caaf4c7666d1deab",
+     "detail": {
+      "state_hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+     }
+    }
+   ]
+  }
+ }
+}

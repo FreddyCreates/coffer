@@ -1,0 +1,1 @@
+{"workload":"custom","code":"export async function main(args) { const ms = Math.min(Number(args.ms || 0), 280000); const t0 = Date.now(); await new Promise((res) => setTimeout(res, ms)); return { slept_ms: Date.now() - t0 }; }","args":{"ms":20000},"state_before":{},"network":false,"timeout_ms":240000,"files_read":[]}

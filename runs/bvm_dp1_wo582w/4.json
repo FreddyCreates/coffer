@@ -1,0 +1,1 @@
+{"workload":"custom","code":"export function main() { return { now: Date.now() }; }","args":{},"state_before":{"count":7},"network":false,"timeout_ms":240000,"files_read":[]}

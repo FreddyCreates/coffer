@@ -1,0 +1,891 @@
+// Coffer Compute door — the house compute door on iron-01.
+//
+// Coffer Compute instances are NOT rented cloud VMs. This door is the
+// fleet-side half: it registers named compute units, admits them
+// against a virtual-core envelope (the MESIE shape: sizes are virtual
+// tiers mapped onto this iron, never physical box claims), and gives
+// each instance a long-lived lifecycle in the CAPSULA shape:
+//
+//   created → running ⇄ stopped → destroyed
+//   every transition appended to the instance's own SHA-256 hash
+//   chain (kept here, mirrored into Coffer's ledger by the Worker;
+//   either side recomputes independently).
+//
+// Two runtimes, named exactly as they are:
+// - invoke runtime (node-20 / wasm-kernel images): runs execute
+//   through the KILN compute plane's invoke primitive (POST
+//   /v1/compute/invoke on 127.0.0.1:18787) — JS source in a real
+//   Linux sandbox with capability grants and node-side signed
+//   receipt chains. One-shot by physics: invoke caps at 300 s and
+//   holds no process between calls.
+// - daemon runtime (daemon-node image): a supervised RESIDENT
+//   process on this host running the fixed house daemon program
+//   (./daemon-program.mjs — heartbeat + persistent state + log; the
+//   CAPSULA heartbeat/stable-memory shape). The door supervises it
+//   the way the KILN worker supervises an app: spawn, watch, crash-
+//   restart with exponential backoff and a restart budget, logs on
+//   disk. Customer code NEVER runs resident — custom code executes
+//   only as sandboxed invocations. The resident program is trusted
+//   house code, named as such, not a sandbox claim.
+//
+// Persistent per-instance state (CAPSULA's stable memory, journaled):
+// every instance carries a state object. A run receives it as
+// args.state and may return {state} — the returned state commits
+// only when the run succeeds; a failed run leaves state untouched.
+// For daemon instances the state lives in the program's own state
+// file, so it survives process and door restarts alike.
+//
+// Schedules (CAPSULA's global timer): an instance may carry one
+// standing schedule — a workload the door fires on an interval as a
+// state-journaled run, each tick chained. Stop pauses it; start
+// resumes it; destroy clears it.
+//
+// The swarm operator token never leaves this host: this door reads
+// ~/.kiln-swarm/api.token at call time and presents its OWN key
+// (COFFER_COMPUTE_DOOR_KEY file) to callers. When the KILN daemon is
+// down, runs answer 503 KILN_UNAVAILABLE — the Doctor owns daemon
+// recovery; this door never starts it and never fakes a result.
+//
+// State (§8 Step 7): ./chains/<id>.jsonl per instance (append-only)
+// + ./instances-meta.json (records + state checkpoints), written
+// atomically. Migrated from the v1 whole-file state.json, kept as
+// state.json.v1-backup.
+// Daemon instance files: ./instances/<id>/{state.json,daemon.log}.
+
+import { createServer } from 'node:http';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { readFileSync, writeFileSync, renameSync, existsSync, mkdirSync, appendFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.COFFER_COMPUTE_PORT || 8971);
+const KEY_FILE = process.env.COFFER_COMPUTE_KEY_FILE || join(HERE, 'door.key');
+const STATE_FILE = process.env.COFFER_COMPUTE_STATE || join(HERE, 'state.json');
+const INSTANCES_DIR = process.env.COFFER_COMPUTE_INSTANCES_DIR || join(HERE, 'instances');
+const DAEMON_PROGRAM = join(HERE, 'daemon-program.mjs');
+const SWARM_URL = process.env.KILN_SWARM_URL || 'http://127.0.0.1:18787';
+const SWARM_TOKEN_FILE = process.env.KILN_SWARM_TOKEN_FILE || '/home/hatch/.kiln-swarm/api.token';
+const DOOR_VERSION = '1.5.0';
+
+// Virtual-core tiers (mirror of the Coffer catalog): vcores are the
+// MESIE-style virtual mapping; invoke_mb is what a run actually
+// requests from the KILN sandbox (its own documented envelope:
+// 64–2048 MB).
+const SIZES = {
+  nano: { vcores: 1, ram_mb: 512, disk_gb: 10, invoke_mb: 256 },
+  micro: { vcores: 1, ram_mb: 1024, disk_gb: 20, invoke_mb: 512 },
+  standard: { vcores: 2, ram_mb: 2048, disk_gb: 40, invoke_mb: 1024 },
+  large: { vcores: 4, ram_mb: 4096, disk_gb: 80, invoke_mb: 2048 },
+};
+// Admission envelope for registered live instances on iron-01: the
+// reservation ledger, stated plainly. KILN enforces the real
+// concurrency bound (8) at execution time; this caps reservations.
+const ENVELOPE = { max_instances: 12, max_reserved_ram_mb: 6144 };
+// Resident daemon processes are real processes on a 4-vCPU host:
+// at most this many run at once, named in the refusal when hit.
+const MAX_RESIDENT_DAEMONS = 4;
+const DAEMON_QUOTA_PER_ACCOUNT = 2; // §8 Step 9 / §5.3: per-project daemon cap, checked before the fleet cap
+const DAEMON_MAX_RESTARTS = 100;
+const STATE_MAX_BYTES = 65536;
+const SCHEDULE_MIN_SECONDS = 10;
+const SCHEDULE_MAX_SECONDS = 3600;
+
+// Daemon profiles (the five uses, ARCHITECTURE.md §6.1): a profile
+// is a shape, not a label — each validates and defaults
+// differently. (Named `profile`, not `purpose`: Coffer instances
+// already carry a free-text identity purpose.) schedule_required purposes must carry a schedule at
+// create unless they run resident (daemon-node): a backend that
+// never ticks is a file.
+const PROFILES = {
+  'agent-worker': { schedule_required: false },
+  'trader': { schedule_required: false, envelope_required: true },
+  'app-backend': { schedule_required: true },
+  'watcher': { schedule_required: true },
+  'chain-infra': { schedule_required: true },
+};
+
+// The WASM hash kernel: compute(seed: i64, rounds: i32) -> i64 —
+// acc = seed; each round acc = acc*C1 + C2 (Knuth LCG constants),
+// acc ^= acc >> 33 (logical). Hand-encoded, verified byte-for-byte
+// against a JS reference implementation (compute(42,1000) =
+// -5791875089800858850 in both). 111 bytes.
+const WASM_KERNEL_B64 = 'AGFzbQEAAAABBwFgAn5/AX4DAgEABwsBB2NvbXB1dGUAAApLAUkCAX4BfyAAIQJBACEDAkADQCADIAFODQEgAkKt/tXk1IX9qNgAfkLPgp677+/eghR8IgIgAkIhiIUhAiADQQFqIQMMAAsLIAIL';
+
+const WORKLOAD_SOURCES = {
+  'hash-kernel': `const bytes = Uint8Array.from(atob(${JSON.stringify(WASM_KERNEL_B64)}), (c) => c.charCodeAt(0));
+export async function main(args) {
+  const seed = BigInt(args?.seed ?? 0);
+  const rounds = Math.max(0, Math.min(5000000, Math.floor(Number(args?.rounds ?? 1000))));
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const out = instance.exports.compute(seed, rounds);
+  return { kernel: 'wasm-hash-lcg', seed: String(seed), rounds, result: out.toString() };
+}`,
+  'matrix-kernel': `export function main(args) {
+  const n = Math.max(1, Math.min(96, Math.floor(Number(args?.n ?? 32))));
+  let s = (Number(args?.seed ?? 7) >>> 0) || 7;
+  const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const A = Array.from({ length: n }, () => Array.from({ length: n }, rnd));
+  const B = Array.from({ length: n }, () => Array.from({ length: n }, rnd));
+  let checksum = 0;
+  for (let i = 0; i < n; i++) for (let k = 0; k < n; k++) { const a = A[i][k]; for (let j = 0; j < n; j++) checksum += a * B[k][j]; }
+  return { kernel: 'matrix-multiply-checksum', n, checksum };
+}`,
+};
+
+const sha256hex = (s) => createHash('sha256').update(s).digest('hex');
+function canonJson(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
+  if (Array.isArray(v)) return `[${v.map(canonJson).join(',')}]`;
+  return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonJson(v[k])}`).join(',')}}`;
+}
+const stateHashOf = (state) => sha256hex(canonJson(state ?? {}));
+const isPlainObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+// Store (§8 Step 7, scale axis 4): per-instance append-only chain
+// files + a metadata file, replacing the single whole-file
+// state.json the door rewrote on every mutation. Layout, beside
+// the door: chains/<id>.jsonl (one chain entry per line, appended
+// by chainAppend, never rewritten) and instances-meta.json (the
+// instance records WITHOUT their chains — each instance's
+// persistent `state` object rides inline there as its checkpoint).
+// External behavior is unchanged: chains are assembled in memory
+// at load and served exactly as before. First boot on the new code
+// migrates state.json into the layout and renames it
+// state.json.v1-backup (kept, never deleted).
+const STORE_DIR = dirname(STATE_FILE);
+const META_FILE = join(STORE_DIR, 'instances-meta.json');
+const CHAINS_DIR = join(STORE_DIR, 'chains');
+const chainFile = (id) => join(CHAINS_DIR, `${id}.jsonl`);
+const stripChain = (inst) => { const { chain, ...rest } = inst; return rest; };
+
+function writeMeta(state) {
+  const out = { instances: {} };
+  for (const [id, inst] of Object.entries(state.instances)) out.instances[id] = stripChain(inst);
+  const tmp = `${META_FILE}.tmp`;
+  writeFileSync(tmp, JSON.stringify(out, null, 1));
+  renameSync(tmp, META_FILE);
+}
+function retireV1() {
+  if (!existsSync(STATE_FILE)) return;
+  let bak = `${STATE_FILE}.v1-backup`;
+  if (existsSync(bak)) bak = `${STATE_FILE}.v1-backup-${Date.now()}`;
+  renameSync(STATE_FILE, bak);
+}
+function loadState() {
+  mkdirSync(CHAINS_DIR, { recursive: true });
+  if (existsSync(META_FILE)) {
+    try {
+      const meta = JSON.parse(readFileSync(META_FILE, 'utf8'));
+      const db = { instances: {} };
+      for (const [id, rec] of Object.entries(meta.instances || {})) {
+        let chain = [];
+        if (existsSync(chainFile(id))) {
+          chain = readFileSync(chainFile(id), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+        }
+        db.instances[id] = { ...rec, chain };
+      }
+      retireV1(); // a crash mid-migration leaves both; the layout wins
+      return db;
+    } catch { return { instances: {} }; }
+  }
+  if (existsSync(STATE_FILE)) {
+    // Migrate v1 -> the Step 7 layout: chain files first, meta
+    // second, the v1 file retired last — any crash point leaves a
+    // bootable store (v1 intact, or the layout complete).
+    try {
+      const v1 = JSON.parse(readFileSync(STATE_FILE, 'utf8'));
+      const db = { instances: v1.instances || {} };
+      for (const [id, inst] of Object.entries(db.instances)) {
+        writeFileSync(chainFile(id), (inst.chain || []).map((e) => JSON.stringify(e)).join('\n') + ((inst.chain || []).length ? '\n' : ''));
+      }
+      writeMeta(db);
+      retireV1();
+      console.log(`store migrated: ${Object.keys(db.instances).length} instances -> chains/*.jsonl + instances-meta.json (state.json retired to backup)`);
+      return db;
+    } catch { return { instances: {} }; }
+  }
+  return { instances: {} };
+}
+function saveState(state) { writeMeta(state); }
+function doorKey() {
+  if (!existsSync(KEY_FILE)) {
+    mkdirSync(dirname(KEY_FILE), { recursive: true });
+    writeFileSync(KEY_FILE, randomBytes(24).toString('hex'), { mode: 0o600 });
+  }
+  return readFileSync(KEY_FILE, 'utf8').trim();
+}
+const DOOR_KEY = doorKey();
+
+// Per-project door keys (§8 Step 2): the operator key above remains
+// the fleet operator's own. A project key is bound to ONE account
+// stamp; only its SHA-256 is stored here — the secret is shown once
+// at issue and lives in the project's environment, named by keyEnv
+// in its kiln.services.json (the Brain/model-routes pattern).
+const KEYS_FILE = process.env.COFFER_COMPUTE_KEYS_FILE || join(HERE, 'project-keys.json');
+function loadKeys() {
+  if (!existsSync(KEYS_FILE)) return { keys: {} };
+  try { const k = JSON.parse(readFileSync(KEYS_FILE, 'utf8')); return { keys: k.keys || {} }; } catch { return { keys: {} }; }
+}
+function saveKeys(db) {
+  const tmp = `${KEYS_FILE}.tmp`;
+  writeFileSync(tmp, JSON.stringify(db, null, 1), { mode: 0o600 });
+  renameSync(tmp, KEYS_FILE);
+}
+const KEYDB = loadKeys();
+
+// One mutable in-memory copy of the state file; every mutation is
+// saved atomically before the response that reports it.
+const DB = loadState();
+for (const inst of Object.values(DB.instances)) {
+  if (typeof inst.version !== 'number') inst.version = Math.max(1, inst.chain?.length ?? 1);
+  if (!isPlainObject(inst.state)) inst.state = {};
+  if (inst.schedule === undefined) inst.schedule = null;
+  if (inst.daemon === undefined) inst.daemon = null;
+  if (inst.blind === undefined) inst.blind = false;
+  if (!Array.isArray(inst.ingress)) inst.ingress = [];
+}
+const persist = () => saveState(DB);
+
+function chainAppend(inst, kind, detail) {
+  const prev = inst.chain.length ? inst.chain[inst.chain.length - 1].hash : 'genesis';
+  const at = Date.now();
+  const hash = sha256hex(`${prev}|${kind}|${at}|${JSON.stringify(detail)}`);
+  const entry = { seq: inst.chain.length, kind, at, prev, hash, detail };
+  inst.chain.push(entry);
+  appendFileSync(chainFile(inst.id), JSON.stringify(entry) + '\n'); // append-only (§8 Step 7)
+  inst.version = inst.chain.length; // CAPSULA §1.3 shape: version == committed events
+  return hash;
+}
+
+// ---- daemon supervision (runtime-only handles) ----
+const procs = new Map(); // id -> { child, stopping, backoffTimer }
+
+const isDaemon = (inst) => inst.image === 'daemon-node';
+const daemonDir = (id) => join(INSTANCES_DIR, id);
+const daemonStatePath = (id) => join(daemonDir(id), 'state.json');
+const daemonLogPath = (id) => join(daemonDir(id), 'daemon.log');
+
+function readDaemonState(inst) {
+  try {
+    const s = JSON.parse(readFileSync(daemonStatePath(inst.id), 'utf8'));
+    if (isPlainObject(s)) return s;
+  } catch { /* no state file yet */ }
+  return null;
+}
+// The instance's effective persistent state: daemon instances keep
+// theirs in the program's state file; invoke instances in the door
+// record. stateHash commits whichever it is.
+function effectiveState(inst) {
+  if (isDaemon(inst)) return readDaemonState(inst) ?? inst.state ?? {};
+  return inst.state ?? {};
+}
+
+function residentCount() {
+  let n = 0;
+  for (const inst of Object.values(DB.instances)) {
+    if (isDaemon(inst) && inst.status === 'running') n++;
+  }
+  return n;
+}
+
+function spawnDaemon(inst, reason) {
+  const prev = procs.get(inst.id);
+  if (prev?.backoffTimer) { clearTimeout(prev.backoffTimer); prev.backoffTimer = null; }
+  mkdirSync(daemonDir(inst.id), { recursive: true });
+  const cfg = inst.daemon ?? { interval_ms: 5000, label: '' };
+  const child = spawn(process.execPath, [
+    DAEMON_PROGRAM,
+    '--state', daemonStatePath(inst.id),
+    '--log', daemonLogPath(inst.id),
+    '--instance', inst.id,
+    '--interval', String(cfg.interval_ms ?? 5000),
+    '--label', String(cfg.label ?? ''),
+    ...(cfg.policy ? ['--policy', JSON.stringify(cfg.policy)] : []),
+  ], { stdio: ['ignore', 'ignore', 'ignore'], detached: false });
+  const rec = { child, dead: false, stopping: false, backoffTimer: null };
+  procs.set(inst.id, rec);
+  child.on('exit', (code, signal) => {
+    // NB: a signal death leaves child.exitCode === null, so liveness
+    // is tracked by this flag, never inferred from the child handle.
+    rec.dead = true;
+    if (rec.stopping || inst.status !== 'running') { // intentional stop already chained
+      if (procs.get(inst.id) === rec) procs.delete(inst.id);
+      return;
+    }
+    const st = effectiveState(inst);
+    inst.daemon_restarts = (inst.daemon_restarts ?? 0) + 1;
+    if (inst.daemon_restarts > DAEMON_MAX_RESTARTS) {
+      inst.status = 'crashed';
+      chainAppend(inst, 'crashed', { exit_code: code, signal, beats: st.beats ?? null, state_hash: stateHashOf(st), restart_budget_exhausted: true });
+      persist();
+      if (procs.get(inst.id) === rec) procs.delete(inst.id);
+      return;
+    }
+    chainAppend(inst, 'crashed', { exit_code: code, signal, beats: st.beats ?? null, state_hash: stateHashOf(st), restart_attempt: inst.daemon_restarts });
+    persist();
+    const backoff = Math.min(30000, 2000 * 2 ** Math.min(inst.daemon_restarts - 1, 4));
+    rec.backoffTimer = setTimeout(() => {
+      if (inst.status !== 'running' || daemonAlive(inst)) return;
+      spawnDaemon(inst, 'crash-restart');
+      chainAppend(inst, 'restarted', { reason: 'crash', attempt: inst.daemon_restarts, state_hash: stateHashOf(effectiveState(inst)) });
+      persist();
+    }, backoff);
+  });
+  return child;
+}
+
+function daemonAlive(inst) {
+  const rec = procs.get(inst.id);
+  return !!(rec && !rec.dead && rec.child && rec.child.exitCode === null && rec.child.signalCode === null);
+}
+
+async function stopDaemonProcess(inst) {
+  const rec = procs.get(inst.id);
+  if (!rec) return;
+  if (rec.backoffTimer) { clearTimeout(rec.backoffTimer); rec.backoffTimer = null; }
+  const child = rec.child;
+  if (!child || rec.dead) { procs.delete(inst.id); return; }
+  rec.stopping = true;
+  await new Promise((resolve) => {
+    const to = setTimeout(() => { try { child.kill('SIGKILL'); } catch { /* already gone */ } resolve(); }, 5000);
+    child.once('exit', () => { clearTimeout(to); resolve(); });
+    try { child.kill('SIGTERM'); } catch { clearTimeout(to); resolve(); }
+  });
+  procs.delete(inst.id);
+}
+
+function daemonRuntimeView(inst) {
+  if (!isDaemon(inst)) return { kind: 'invoke' };
+  const rec = procs.get(inst.id);
+  const alive = daemonAlive(inst);
+  const st = readDaemonState(inst);
+  let status = inst.status;
+  if (inst.status === 'running' && !alive) status = rec?.backoffTimer ? 'restarting' : 'crashed';
+  return {
+    kind: 'daemon',
+    program: 'house-daemon (heartbeat + persistent state + log; fixed house code — customer code never runs resident)',
+    alive,
+    pid: alive ? rec.child.pid : null,
+    status,
+    beats: st?.beats ?? 0,
+    last_beat_at: st?.last_beat_at ?? null,
+    restarts: inst.daemon_restarts ?? 0,
+    interval_ms: inst.daemon?.interval_ms ?? 5000,
+  };
+}
+
+function instanceView(inst) {
+  const st = effectiveState(inst);
+  // The Trinity organs, read from the daemon's own state file: the
+  // heart it stamps every beat, and its brain's recent decisions.
+  // Invoke instances carry no resident heart — theirs is null, and
+  // the Keeper derives their liveness from the chain instead.
+  let heart = null;
+  let brain = null;
+  if (isDaemon(inst)) {
+    if (st && isPlainObject(st.heart)) {
+      heart = { ...st.heart, state_hash: st.heart.state_hash ?? stateHashOf(st) };
+    } else if (st) {
+      heart = { alive: daemonAlive(inst), last_tick_at: st.last_beat_at ?? null, tick_count: st.beats ?? 0, state_hash: stateHashOf(st), last_decision: null, last_decision_at: null, last_decision_reason: null, keeper_page: false, interval_ms: inst.daemon?.interval_ms ?? 5000 };
+    }
+    if (st && isPlainObject(st.brain)) {
+      brain = {
+        policy: st.brain.policy ?? null,
+        last_decision: st.brain.last_decision ?? null,
+        decisions: Array.isArray(st.brain.decisions) ? st.brain.decisions.slice(-5) : [],
+      };
+    }
+  }
+  return {
+    id: inst.id, name: inst.name, size: inst.size, image: inst.image, region: inst.region,
+    account: inst.account ?? null,
+    profile: inst.profile ?? null,
+    blind: !!inst.blind,
+    envelope: inst.envelope ?? null,
+    status: isDaemon(inst) ? daemonRuntimeView(inst).status : inst.status,
+    version: inst.version,
+    state: st, state_hash: stateHashOf(st),
+    heart, brain,
+    schedule: inst.schedule ? { every_seconds: inst.schedule.every_seconds, workload: inst.schedule.workload, next_due_at: inst.schedule.next_due_at ?? null } : null,
+    ingress: (inst.ingress || []).map((g) => ({ route: g.route, network: !!g.network, code_hash: g.code_hash, granted_at: g.granted_at })),
+    runtime: daemonRuntimeView(inst),
+    created_at: inst.created_at,
+    chain_length: inst.chain.length,
+  };
+}
+
+// ---- schedules: the due-work table (§8 Step 9, scale Axis 3) ----
+// Was: one in-process setInterval per instance — a door restart
+// lost the phase, and a tick that fell while the door was down
+// vanished silently. Now: each schedule carries a persisted
+// next_due_at (it rides in instances-meta.json with the record),
+// and ONE ticker walks the table every second. A due instance runs
+// exactly once per due tick; intervals that passed while the door
+// was down are chained as run_failed misses (capped per pass, so a
+// long outage writes a bounded, honest gap — not a flood), and the
+// table advances past them. Start/restart re-arms fresh (a stopped
+// machine's silence is not a failure); boot recovery deliberately
+// does NOT re-arm — surviving a door restart with the misses
+// visible is the point of the table.
+const ticking = new Set();
+function armSchedule(inst) {
+  if (!inst.schedule || inst.status !== 'running') return;
+  if (typeof inst.schedule.next_due_at !== 'number') {
+    inst.schedule.next_due_at = Date.now() + Math.max(SCHEDULE_MIN_SECONDS, inst.schedule.every_seconds) * 1000;
+  }
+}
+function disarmSchedule(id) { ticking.delete(id); } // the ticker keys off status + the table; nothing else to disarm
+async function scheduleTick() {
+  const now = Date.now();
+  for (const inst of Object.values(DB.instances)) {
+    if (!inst.schedule || inst.status !== 'running' || ticking.has(inst.id)) continue;
+    const every = Math.max(SCHEDULE_MIN_SECONDS, inst.schedule.every_seconds) * 1000;
+    if (typeof inst.schedule.next_due_at !== 'number') { armSchedule(inst); persist(); continue; }
+    if (inst.schedule.next_due_at > now) continue;
+    ticking.add(inst.id);
+    try {
+      const missed = Math.floor((now - inst.schedule.next_due_at) / every);
+      for (let i = 0; i < Math.min(missed, 10); i++) {
+        chainAppend(inst, 'run_failed', { workload: inst.schedule.workload, scheduled: true, missed: true, reason: 'tick fell while the door was down or busy — chained as a miss per §8 Step 9' });
+      }
+      if (missed > 10) chainAppend(inst, 'run_failed', { workload: inst.schedule.workload, scheduled: true, missed: true, missed_count: missed, reason: `${missed} ticks fell while the door was down; 10 chained individually, the count recorded here` });
+      inst.schedule.next_due_at += every * (missed + 1);
+      persist();
+      await runInstance(inst, inst.schedule.workload, inst.schedule.args ?? {}, inst.schedule.code ?? null, { scheduled: true });
+    } catch (e) {
+      // A failed tick is chained as its own event — the ledger
+      // shows the miss instead of hiding it.
+      chainAppend(inst, 'run_failed', { workload: inst.schedule?.workload ?? null, scheduled: true, error: String(e?.message ?? e).slice(0, 200) });
+      persist();
+    } finally { ticking.delete(inst.id); }
+  }
+}
+
+// ---- execution ----
+let lastInvoke = { at: null, ok: null }; // plane telemetry for /v1/capacity (§8 Step 8)
+async function kilnInvoke(code, args, memoryMB, network = false) {
+  let token;
+  try { token = readFileSync(SWARM_TOKEN_FILE, 'utf8').trim(); } catch {
+    const e = new Error('KILN swarm token unreadable on this host'); e.status = 503; e.code = 'KILN_UNAVAILABLE'; throw e;
+  }
+  let res;
+  try {
+    res = await fetch(`${SWARM_URL}/v1/compute/invoke`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name: 'coffer-compute', code, args, timeoutMs: 60000, memoryMB, waitMs: 120000, ...(network ? { network: true } : {}) }),
+    });
+  } catch {
+    lastInvoke = { at: Date.now(), ok: false };
+    const e = new Error('KILN compute plane unreachable — the swarm daemon is down (its Doctor owns recovery)'); e.status = 503; e.code = 'KILN_UNAVAILABLE'; throw e;
+  }
+  lastInvoke = { at: Date.now(), ok: res.status === 200 || res.status === 201 };
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 429) { const e = new Error(json.error || 'KILN compute at capacity'); e.status = 429; e.code = 'KILN_CAPACITY'; throw e; }
+  if (res.status !== 200 && res.status !== 201) { const e = new Error(json.error || `KILN invoke answered ${res.status}`); e.status = 502; e.code = 'KILN_ERROR'; throw e; }
+  return json;
+}
+
+// One state-journaled run: the workload receives the instance's
+// persistent state as args.state; a returned {state} commits only on
+// success (CAPSULA's stable-memory journal). Every run — manual or
+// scheduled — extends the chain.
+async function runInstance(inst, workload, args, code, detail = {}, opts = {}) {
+  let src;
+  if (workload === 'custom') {
+    if (typeof code !== 'string' || !code) { const e = new Error('custom workload needs code'); e.status = 400; throw e; }
+    src = code;
+  } else if (WORKLOAD_SOURCES[workload]) {
+    src = WORKLOAD_SOURCES[workload];
+  } else {
+    const e = new Error(`unknown workload "${workload}"`); e.status = 400; throw e;
+  }
+  const stateBefore = effectiveState(inst);
+  const view = await kilnInvoke(src, { ...(args ?? {}), state: stateBefore }, SIZES[inst.size].invoke_mb, !!opts.network);
+  if (view.error || (view.status && !['done', 'completed', 'success', 'succeeded'].includes(view.status))) {
+    const e = new Error(view.error || `KILN invocation ended with status "${view.status}"`); e.status = 502; e.code = 'KILN_RUN_FAILED'; throw e;
+  }
+  const result = view.result ?? view.output ?? null;
+  // Content-blind records (§8 Step 3): for a blind instance the chain
+  // commits to the run's inputs by hash — args_hash over the caller's
+  // args, code_hash over the exact source — and never carries their
+  // contents. The chain still proves sequence, timing, state
+  // transitions, and the invocation id; contents stay with the owner.
+  const argsHash = sha256hex(canonJson(args ?? {}));
+  const codeHash = sha256hex(src);
+  let stateCommitted = false;
+  if (!isDaemon(inst) && isPlainObject(result) && isPlainObject(result.state)) {
+    const candidate = JSON.stringify(result.state);
+    if (candidate.length <= STATE_MAX_BYTES) { inst.state = result.state; stateCommitted = true; }
+  }
+  const head = chainAppend(inst, 'run', {
+    workload,
+    kiln_invocation: view.id ?? view.invocationId ?? null,
+    state_hash: stateHashOf(effectiveState(inst)),
+    ...(stateCommitted ? { state_committed: true } : {}),
+    ...(inst.blind ? { blind: true, args_hash: argsHash, code_hash: codeHash } : {}),
+    ...detail,
+  });
+  persist();
+  const metrics = view.metrics ?? (view.wallMs !== undefined ? { wall_ms: view.wallMs } : null);
+  return { result, metrics, kiln_invocation: view.id ?? view.invocationId ?? null, chain_hash: head, status: view.status ?? 'completed', state: effectiveState(inst), state_hash: stateHashOf(effectiveState(inst)), version: inst.version, ...(inst.blind ? { args_hash: argsHash, code_hash: codeHash } : {}) };
+}
+
+function send(res, status, value) {
+  res.writeHead(status, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(value));
+}
+const httpErr = (status, message, code) => { const e = new Error(message); e.status = status; if (code) e.code = code; return e; };
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://door');
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (req.method === 'GET' && url.pathname === '/health') {
+    return send(res, 200, { ok: true, service: 'coffer-compute-door', version: DOOR_VERSION, executor: 'kiln-compute-plane' });
+  }
+  const auth = req.headers.authorization || '';
+  const given = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  // Principal resolution: the fleet operator key, or a per-project
+  // key (§8 Step 2). A project principal is scoped at this door to
+  // its own account's machines — refused here, not merely invisible
+  // in a project ledger.
+  let principal = null;
+  if (given && given.length === DOOR_KEY.length && timingSafeEqual(Buffer.from(given), Buffer.from(DOOR_KEY))) {
+    principal = { kind: 'operator', account: null, key_id: null };
+  } else if (given) {
+    const h = sha256hex(given);
+    for (const [kid, rec] of Object.entries(KEYDB.keys)) {
+      if (!rec.revoked && rec.hash.length === h.length && timingSafeEqual(Buffer.from(rec.hash), Buffer.from(h))) {
+        principal = { kind: 'project', account: rec.account, key_id: kid };
+        break;
+      }
+    }
+  }
+  if (!principal) {
+    return send(res, 401, { error: 'unauthorized' });
+  }
+  let body = {};
+  if (req.method !== 'GET' && req.method !== 'DELETE') {
+    const raw = await new Promise((resolve) => { let d = ''; req.on('data', (c) => { d += c; }); req.on('end', () => resolve(d)); });
+    try { body = raw ? JSON.parse(raw) : {}; } catch { return send(res, 400, { error: 'body must be JSON' }); }
+  }
+  try {
+    // ---- per-project key management (operator only) ----
+    if (parts[0] === 'v1' && parts[1] === 'keys') {
+      if (principal.kind !== 'operator') return send(res, 403, { error: 'project keys are issued and revoked by the fleet operator', code: 'OPERATOR_ONLY' });
+      if (req.method === 'POST' && parts.length === 2) {
+        const account = typeof body.account === 'string' ? body.account.trim() : '';
+        if (!account) return send(res, 400, { error: 'account is required — a project key is bound to exactly one account stamp' });
+        const key_id = `pk_${randomBytes(4).toString('hex')}`;
+        const secret = `vmk_${randomBytes(24).toString('hex')}`;
+        KEYDB.keys[key_id] = { account, hash: sha256hex(secret), created_at: Date.now(), revoked: false };
+        saveKeys(KEYDB);
+        return send(res, 201, { key_id, account, key: secret, note: 'shown once — the door stores only its SHA-256; keep the secret in the project environment and name its env var as keyEnv in kiln.services.json' });
+      }
+      if (req.method === 'GET' && parts.length === 2) {
+        return send(res, 200, { keys: Object.entries(KEYDB.keys).map(([key_id, r]) => ({ key_id, account: r.account, created_at: r.created_at, revoked: !!r.revoked })) });
+      }
+      if (req.method === 'DELETE' && parts.length === 3) {
+        const rec = KEYDB.keys[parts[2]];
+        if (!rec) return send(res, 404, { error: 'no such key' });
+        rec.revoked = true;
+        saveKeys(KEYDB);
+        return send(res, 200, { revoked: parts[2], account: rec.account });
+      }
+      return send(res, 404, { error: 'not found' });
+    }
+    // Capacity read (§8 Step 8): envelope + daemon + plane
+    // telemetry — everything the placement router needs, already
+    // computed by the door. Any valid principal may read it.
+    if (req.method === 'GET' && parts.length === 2 && parts[0] === 'v1' && parts[1] === 'capacity') {
+      const all = Object.values(DB.instances);
+      const live = all.filter((i) => i.status !== 'destroyed');
+      return send(res, 200, {
+        host: 'iron-01',
+        door_version: DOOR_VERSION,
+        envelope: {
+          instances_live: live.length,
+          instances_max: ENVELOPE.max_instances,
+          ram_reserved_mb: live.reduce((s, i) => s + (SIZES[i.size]?.ram_mb ?? 0), 0),
+          ram_max_mb: ENVELOPE.max_reserved_ram_mb,
+        },
+        daemons: { resident: residentCount(), max: MAX_RESIDENT_DAEMONS, per_account_quota: DAEMON_QUOTA_PER_ACCOUNT },
+        accounts: new Set(all.map((i) => i.account).filter(Boolean)).size,
+        sizes: Object.fromEntries(Object.entries(SIZES).map(([k, v]) => [k, { ram_mb: v.ram_mb, invoke_mb: v.invoke_mb }])),
+        plane: { url: SWARM_URL, last_invoke_at: lastInvoke.at, last_invoke_ok: lastInvoke.ok },
+      });
+    }
+    if (req.method === 'POST' && parts.length === 2 && parts[0] === 'v1' && parts[1] === 'instances') {
+      const { id, name, size, image, region } = body;
+      // A project key creates only for its own account (§8 Step 2).
+      if (principal.kind === 'project' && body.account && body.account !== principal.account) {
+        return send(res, 403, { error: `this project key is bound to account "${principal.account}" — it cannot create machines for "${body.account}"`, code: 'ACCOUNT_MISMATCH' });
+      }
+      const account = principal.kind === 'project' ? principal.account : body.account;
+      if (!id || !SIZES[size]) return send(res, 400, { error: 'id and a valid size are required' });
+      if (!/^[A-Za-z0-9_-]+$/.test(id)) return send(res, 400, { error: 'id carries characters this door cannot use as a directory name' });
+      if (DB.instances[id]) return send(res, 409, { error: 'instance already registered' });
+      const live = Object.values(DB.instances).filter((i) => i.status !== 'destroyed');
+      const reserved = live.reduce((sum, i) => sum + (SIZES[i.size]?.ram_mb ?? 0), 0);
+      if (live.length >= ENVELOPE.max_instances || reserved + SIZES[size].ram_mb > ENVELOPE.max_reserved_ram_mb) {
+        return send(res, 409, { error: `virtual-core admission refused: envelope is ${ENVELOPE.max_instances} instances / ${ENVELOPE.max_reserved_ram_mb} MB reserved on iron-01; ${live.length} instances already reserve ${reserved} MB` });
+      }
+      // Purpose profiles (ARCHITECTURE.md §6.1): validated here,
+      // judged before any state change (the CAPSULA verdict rule).
+      const profile = body.profile ?? null;
+      if (profile !== null && !PROFILES[profile]) {
+        return send(res, 400, { error: `unknown profile "${profile}" — one of ${Object.keys(PROFILES).join(', ')}`, code: 'BAD_PROFILE' });
+      }
+      let envelope = null;
+      if (profile && PROFILES[profile].envelope_required) {
+        const e = body.envelope;
+        if (!isPlainObject(e) || !(Number(e.size_cap) >= 0) || !(Number(e.exposure_cap) >= 0) || !(Number(e.day_loss_stop) >= 0)) {
+          return send(res, 400, { error: 'profile "trader" requires an envelope {size_cap, exposure_cap, day_loss_stop} (numbers >= 0) — the brain judges against it; no envelope, no trader', code: 'ENVELOPE_REQUIRED' });
+        }
+        envelope = { size_cap: Number(e.size_cap), exposure_cap: Number(e.exposure_cap), day_loss_stop: Number(e.day_loss_stop) };
+      }
+      let scheduleSpec = null;
+      if (body.schedule !== undefined && body.schedule !== null) {
+        if (image === 'daemon-node') return send(res, 400, { error: 'a daemon instance already runs its own heartbeat loop — it takes no schedule', code: 'DAEMON_NO_SCHEDULE' });
+        const every = Math.floor(Number(body.schedule.every_seconds));
+        if (!Number.isFinite(every) || every < SCHEDULE_MIN_SECONDS || every > SCHEDULE_MAX_SECONDS) {
+          return send(res, 400, { error: `schedule.every_seconds must be between ${SCHEDULE_MIN_SECONDS} and ${SCHEDULE_MAX_SECONDS}`, code: 'BAD_SCHEDULE' });
+        }
+        const workload = body.schedule.workload || 'matrix-kernel';
+        if (workload !== 'custom' && !WORKLOAD_SOURCES[workload]) return send(res, 400, { error: `unknown workload "${workload}"` });
+        if (workload === 'custom' && (typeof body.schedule.code !== 'string' || !body.schedule.code)) return send(res, 400, { error: 'custom workload needs code' });
+        scheduleSpec = { every_seconds: every, workload, args: body.schedule.args ?? {}, code: workload === 'custom' ? body.schedule.code : null };
+      }
+      if (profile && PROFILES[profile].schedule_required && image !== 'daemon-node' && !scheduleSpec) {
+        return send(res, 400, { error: `profile "${profile}" requires a schedule at create — a daemon that never ticks is a file, not a daemon`, code: 'SCHEDULE_REQUIRED' });
+      }
+      let daemonCfg = null;
+      if (image === 'daemon-node') {
+        // Per-project daemon quota (§8 Step 9, §5.3): the
+        // project's own cap is checked BEFORE the fleet cap.
+        const accountDaemons = Object.values(DB.instances).filter((i) => i.status !== 'destroyed' && isDaemon(i) && i.account === account).length;
+        if (accountDaemons >= DAEMON_QUOTA_PER_ACCOUNT) {
+          return send(res, 429, { error: `daemon quota: account "${account}" already holds ${accountDaemons} daemon instances (cap ${DAEMON_QUOTA_PER_ACCOUNT} per account) — destroy one and retry`, code: 'QUOTA_DAEMONS' });
+        }
+        if (residentCount() >= MAX_RESIDENT_DAEMONS) {
+          return send(res, 409, { error: `resident daemon admission refused: at most ${MAX_RESIDENT_DAEMONS} daemon processes run on iron-01 at once; stop or destroy one and retry` });
+        }
+        const interval = Math.floor(Number(body.daemon?.interval_ms ?? 5000));
+        daemonCfg = {
+          interval_ms: Math.max(1000, Math.min(60000, Number.isFinite(interval) ? interval : 5000)),
+          label: String(body.daemon?.label ?? '').slice(0, 120),
+          policy: isPlainObject(body.daemon?.policy) ? body.daemon.policy : null,
+        };
+      }
+      // Content-blind records (§8 Step 3): default ON for the
+      // trader and chain-infra profiles; explicit body.blind wins.
+      const blind = body.blind !== undefined ? !!body.blind : (profile === 'trader' || profile === 'chain-infra');
+      const inst = {
+        id, name, size, image, region, account,
+        profile, envelope, blind,
+        status: 'running', created_at: Date.now(),
+        state: {}, version: 1, schedule: scheduleSpec, daemon: daemonCfg, daemon_restarts: 0,
+        ingress: [],
+        chain: [],
+      };
+      const head = chainAppend(inst, 'created', { name, size, image, region, ...(profile ? { profile } : {}), ...(envelope ? { envelope } : {}), ...(blind ? { blind: true } : {}) });
+      inst.version = 1; // genesis: version counts from 1 at install (CAPSULA §1.3)
+      DB.instances[id] = inst;
+      if (daemonCfg) spawnDaemon(inst, 'create');
+      if (scheduleSpec) { chainAppend(inst, 'scheduled', { every_seconds: scheduleSpec.every_seconds, workload: scheduleSpec.workload, at_create: true }); armSchedule(inst); }
+      persist();
+      return send(res, 201, { instance: instanceView(inst), chain_head: head });
+    }
+    const m = parts.length >= 3 && parts[0] === 'v1' && parts[1] === 'instances' ? parts[2] : null;
+    if (m) {
+      const inst = DB.instances[m];
+      if (!inst) return send(res, 404, { error: 'instance not registered at this door' });
+      // Per-project scoping at the door (§8 Step 2): a project key
+      // acting on another account's machine is refused here.
+      if (principal.kind === 'project' && inst.account !== principal.account) {
+        return send(res, 403, { error: `machine ${m} is not one of ${principal.account}'s machines — refused at the door`, code: 'NOT_OWN_MACHINE' });
+      }
+      const sub = parts.length === 4 ? parts[3] : null;
+      const sub5 = parts.length === 5 ? parts[3] : null; // ingress serve/revoke live one level deeper (§8 Step 10)
+
+      if (req.method === 'GET' && parts.length === 3) {
+        return send(res, 200, { instance: instanceView(inst) });
+      }
+      if (req.method === 'GET' && sub === 'chain') {
+        return send(res, 200, { instance: m, chain: inst.chain });
+      }
+      if (req.method === 'GET' && sub === 'state') {
+        const st = effectiveState(inst);
+        return send(res, 200, { instance: m, state: st, state_hash: stateHashOf(st), version: inst.version });
+      }
+      if (req.method === 'GET' && sub === 'logs') {
+        const want = Math.max(1, Math.min(500, Math.floor(Number(url.searchParams.get('lines') ?? 100)) || 100));
+        if (isDaemon(inst)) {
+          let lines = [];
+          try { lines = readFileSync(daemonLogPath(inst.id), 'utf8').split('\n').filter(Boolean); } catch { /* no log yet */ }
+          return send(res, 200, { instance: m, source: 'daemon-log', lines: lines.slice(-want) });
+        }
+        const lines = inst.chain.slice(-want).map((e) => `${new Date(e.at).toISOString()} ${e.kind} seq=${e.seq} hash=${e.hash.slice(0, 12)}`);
+        return send(res, 200, { instance: m, source: 'chain-events', lines });
+      }
+      if (req.method === 'DELETE' && parts.length === 3) {
+        disarmSchedule(inst.id);
+        if (isDaemon(inst)) await stopDaemonProcess(inst);
+        inst.status = 'destroyed';
+        inst.schedule = null;
+        const head = chainAppend(inst, 'destroyed', { state_hash: stateHashOf(effectiveState(inst)) });
+        persist();
+        return send(res, 200, { destroyed: m, chain_head: head });
+      }
+      if (req.method === 'POST' && sub === 'stop') {
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        if (inst.status === 'stopped') throw httpErr(409, 'instance is already stopped', 'ALREADY_STOPPED');
+        disarmSchedule(inst.id);
+        if (isDaemon(inst)) await stopDaemonProcess(inst);
+        inst.status = 'stopped';
+        const st = effectiveState(inst);
+        const head = chainAppend(inst, 'stopped', { beats: isDaemon(inst) ? (st.beats ?? null) : undefined, state_hash: stateHashOf(st) });
+        persist();
+        return send(res, 200, { instance: instanceView(inst), chain_head: head });
+      }
+      if (req.method === 'POST' && sub === 'start') {
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        if (inst.status === 'running' && (!isDaemon(inst) || daemonAlive(inst))) throw httpErr(409, 'instance is already running', 'ALREADY_RUNNING');
+        if (isDaemon(inst) && residentCount() >= MAX_RESIDENT_DAEMONS && !daemonAlive(inst)) {
+          throw httpErr(409, `resident daemon admission refused: at most ${MAX_RESIDENT_DAEMONS} daemon processes run on iron-01 at once`, 'COMPUTE_CAPACITY');
+        }
+        inst.status = 'running';
+        inst.daemon_restarts = 0;
+        if (isDaemon(inst) && !daemonAlive(inst)) spawnDaemon(inst, 'start');
+        const head = chainAppend(inst, 'started', { state_hash: stateHashOf(effectiveState(inst)) });
+        if (inst.schedule) inst.schedule.next_due_at = undefined; // fresh arm: silence while stopped is not a miss (§8 Step 9)
+        armSchedule(inst);
+        persist();
+        return send(res, 200, { instance: instanceView(inst), chain_head: head });
+      }
+      if (req.method === 'POST' && sub === 'restart') {
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        const before = stateHashOf(effectiveState(inst));
+        if (isDaemon(inst)) await stopDaemonProcess(inst);
+        inst.status = 'running';
+        inst.daemon_restarts = 0; // a deliberate restart resets the crash budget
+        if (isDaemon(inst)) spawnDaemon(inst, 'restart');
+        const after = stateHashOf(effectiveState(inst));
+        const head = chainAppend(inst, 'restarted', { state_hash_before: before, state_hash_after: after, state_preserved: before === after });
+        if (inst.schedule) inst.schedule.next_due_at = undefined; // fresh arm on a deliberate restart (§8 Step 9)
+        armSchedule(inst);
+        persist();
+        return send(res, 200, { instance: instanceView(inst), chain_head: head });
+      }
+      if (req.method === 'POST' && sub === 'schedule') {
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        if (isDaemon(inst)) throw httpErr(400, 'a daemon instance already runs its own heartbeat loop — it takes no schedule; read its beats via the instance view and its log via /logs', 'DAEMON_NO_SCHEDULE');
+        const every = Math.floor(Number(body.every_seconds));
+        if (!Number.isFinite(every) || every < SCHEDULE_MIN_SECONDS || every > SCHEDULE_MAX_SECONDS) {
+          throw httpErr(400, `every_seconds must be between ${SCHEDULE_MIN_SECONDS} and ${SCHEDULE_MAX_SECONDS}`, 'BAD_SCHEDULE');
+        }
+        const workload = body.workload || 'matrix-kernel';
+        if (workload !== 'custom' && !WORKLOAD_SOURCES[workload]) throw httpErr(400, `unknown workload "${workload}"`);
+        if (workload === 'custom' && (typeof body.code !== 'string' || !body.code)) throw httpErr(400, 'custom workload needs code');
+        inst.schedule = { every_seconds: every, workload, args: body.args ?? {}, code: workload === 'custom' ? body.code : null };
+        const head = chainAppend(inst, 'scheduled', { every_seconds: every, workload });
+        persist();
+        armSchedule(inst);
+        return send(res, 200, { instance: instanceView(inst), chain_head: head });
+      }
+      if (req.method === 'DELETE' && sub === 'schedule') {
+        if (!inst.schedule) throw httpErr(409, 'instance has no schedule to clear', 'NO_SCHEDULE');
+        disarmSchedule(inst.id);
+        inst.schedule = null;
+        const head = chainAppend(inst, 'unscheduled', {});
+        persist();
+        return send(res, 200, { instance: instanceView(inst), chain_head: head });
+      }
+      if (req.method === 'POST' && sub === 'run') {
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        if (inst.status !== 'running') throw httpErr(409, `instance is ${inst.status} — start it before running`, 'INSTANCE_STOPPED');
+        const out = await runInstance(inst, body.workload || 'matrix-kernel', body.args ?? {}, body.code ?? null);
+        return send(res, 200, out);
+      }
+      // ---- the network door (§8 Step 10): per-instance ingress
+      // grants. Off by default, named routes only, revocable, and
+      // every grant/revocation is a chain event. A grant names ONE
+      // route and the handler code that serves it; serving runs the
+      // handler in the sandbox through the plane, with the plane's
+      // network grant ONLY when the grant itself says network:true
+      // (the plane's capability, given a product shape at the door).
+      if (sub === 'ingress' && req.method === 'GET' && parts.length === 4) {
+        return send(res, 200, { instance: m, ingress: (inst.ingress || []).map((g) => ({ route: g.route, network: !!g.network, code_hash: g.code_hash, granted_at: g.granted_at })) });
+      }
+      if (sub === 'ingress' && req.method === 'POST' && parts.length === 4) {
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        const route = String(body.route || '');
+        if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(route)) throw httpErr(400, 'route must be a named route: lowercase letters, digits, dashes (max 41 chars)', 'BAD_ROUTE');
+        if (typeof body.code !== 'string' || !body.code) throw httpErr(400, 'an ingress grant needs the handler code that serves the route', 'INGRESS_CODE_REQUIRED');
+        if (body.code.length > 16384) throw httpErr(400, 'handler code is capped at 16384 bytes', 'INGRESS_CODE_TOO_LARGE');
+        if (!/export\s+(async\s+)?function\s+main\b|export\s+(const|let|var)\s+main\b/.test(body.code)) throw httpErr(400, 'handler code must export function main(args) — the compute plane\'s contract, judged here at grant time rather than failing at serve time', 'INGRESS_CODE_SHAPE');
+        const grant = { route, network: !!body.network, code: body.code, code_hash: sha256hex(body.code), granted_at: Date.now() };
+        const replaced = (inst.ingress || []).some((g) => g.route === route);
+        inst.ingress = [...(inst.ingress || []).filter((g) => g.route !== route), grant];
+        const head = chainAppend(inst, 'ingress_granted', { route, network: grant.network, code_hash: grant.code_hash, ...(replaced ? { replaced: true } : {}) });
+        persist();
+        return send(res, 201, { instance: m, grant: { route, network: grant.network, code_hash: grant.code_hash, granted_at: grant.granted_at }, serves_at: `/v1/instances/${m}/ingress/${route}`, chain_head: head });
+      }
+      if (sub5 === 'ingress' && req.method === 'DELETE') {
+        const route = parts[4];
+        const had = (inst.ingress || []).some((g) => g.route === route);
+        if (!had) throw httpErr(404, `no ingress grant named "${route}" on this machine`, 'NO_INGRESS_GRANT');
+        inst.ingress = inst.ingress.filter((g) => g.route !== route);
+        const head = chainAppend(inst, 'ingress_revoked', { route });
+        persist();
+        return send(res, 200, { instance: m, revoked: route, chain_head: head });
+      }
+      if (sub5 === 'ingress' && req.method === 'POST') {
+        const route = parts[4];
+        const grant = (inst.ingress || []).find((g) => g.route === route);
+        if (!grant) throw httpErr(404, `no ingress grant named "${route}" on this machine — grants are named and off by default (§8 Step 10)`, 'NO_INGRESS_GRANT');
+        if (inst.status === 'destroyed') throw httpErr(409, 'instance is destroyed');
+        if (inst.status !== 'running') throw httpErr(409, `instance is ${inst.status} — start it before it can serve`, 'INSTANCE_STOPPED');
+        const out = await runInstance(inst, 'custom', body.args ?? {}, grant.code, { ingress: route, network: grant.network }, { network: grant.network });
+        return send(res, 200, { ...out, ingress: route });
+      }
+    }
+    return send(res, 404, { error: 'not found' });
+  } catch (e) {
+    return send(res, e.status || 500, { error: e.message, ...(e.code ? { code: e.code } : {}) });
+  }
+});
+
+// Long-lived API door socket policy: clients pool connections
+// (undici in the adapter/proofs) and a run can hold a request open
+// while the plane works (waitMs up to 120 s). The 5 s default
+// keep-alive raced pooled sockets after idle gaps — clients saw
+// UND_ERR_SOCKET ("other side closed") on the first call after a
+// pause, with both processes alive throughout. Outlive the pool.
+server.keepAliveTimeout = 120000;
+server.headersTimeout = 125000;
+
+// Boot recovery: daemon instances that were running when the door
+// last stopped get their processes back (the KILN worker's re-
+// adoption shape), and standing schedules re-arm. The respawn is
+// chained, never silent.
+for (const inst of Object.values(DB.instances)) {
+  if (inst.status === 'destroyed') continue;
+  if (isDaemon(inst) && inst.status === 'running') {
+    spawnDaemon(inst, 'door-boot');
+    chainAppend(inst, 'started', { reason: 'door-restart-recovery', state_hash: stateHashOf(effectiveState(inst)) });
+  }
+  if (inst.schedule && inst.status === 'running') armSchedule(inst);
+}
+persist();
+// The schedule table's ticker (§8 Step 9): one walk per second
+// over every armed schedule; due work runs through the same
+// runInstance path as everything else.
+const scheduleTicker = setInterval(() => { scheduleTick().catch(() => {}); }, 1000);
+scheduleTicker.unref?.();
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`coffer-compute-door v${DOOR_VERSION} on 127.0.0.1:${PORT} (executor: KILN compute plane at ${SWARM_URL}; daemon runtime: supervised house program)`);
+});
