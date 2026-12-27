@@ -1,0 +1,118 @@
+{
+ "domains": [
+  {
+   "hostname": "beta.pocketnova.app",
+   "service": "pocket"
+  },
+  {
+   "hostname": "senda.pocketnova.app",
+   "service": "senda"
+  },
+  {
+   "hostname": "vault.pocketnova.app",
+   "service": "vault-novapocket"
+  },
+  {
+   "hostname": "api.pocketnova.app",
+   "service": "shopstream-api"
+  },
+  {
+   "hostname": "kiln.pocketnova.app",
+   "service": "kiln"
+  },
+  {
+   "hostname": "circles.pocketnova.app",
+   "service": "muse-circles"
+  },
+  {
+   "hostname": "coffer.pocketnova.app",
+   "service": "pocketnova-wallets"
+  }
+ ],
+ "dns": [
+  {
+   "name": "capsula.pocketnova.app",
+   "type": "CNAME",
+   "content": "d209f858-368c-4d12-bc1a-93c73d0743a8.cfargotunnel.com",
+   "proxied": true
+  },
+  {
+   "name": "capsula-worker2.pocketnova.app",
+   "type": "CNAME",
+   "content": "54404aa5-c916-4663-9363-9e342655478e.cfargotunnel.com",
+   "proxied": true
+  },
+  {
+   "name": "*.chat.pocketnova.app",
+   "type": "CNAME",
+   "content": "4b1812ab-b6ae-45d6-b88e-94b841059fb3.cfargotunnel.com",
+   "proxied": true
+  },
+  {
+   "name": "chat.pocketnova.app",
+   "type": "CNAME",
+   "content": "4b1812ab-b6ae-45d6-b88e-94b841059fb3.cfargotunnel.com",
+   "proxied": true
+  },
+  {
+   "name": "lab.pocketnova.app",
+   "type": "CNAME",
+   "content": "d41a9ab4-c692-414b-b4cb-808f5a43c507.cfargotunnel.com",
+   "proxied": true
+  },
+  {
+   "name": "*.pocketnova.app",
+   "type": "CNAME",
+   "content": "4b1812ab-b6ae-45d6-b88e-94b841059fb3.cfargotunnel.com",
+   "proxied": true
+  },
+  {
+   "name": "shop.pocketnova.app",
+   "type": "CNAME",
+   "content": "shopstream-crypto.pages.dev",
+   "proxied": true
+  },
+  {
+   "name": "api.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  },
+  {
+   "name": "beta.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  },
+  {
+   "name": "circles.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  },
+  {
+   "name": "coffer.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  },
+  {
+   "name": "kiln.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  },
+  {
+   "name": "senda.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  },
+  {
+   "name": "vault.pocketnova.app",
+   "type": "AAAA",
+   "content": "100::",
+   "proxied": true
+  }
+ ]
+}
