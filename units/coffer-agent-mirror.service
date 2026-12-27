@@ -1,0 +1,21 @@
+[Unit]
+Description=Coffer Agent Mirror — read-only local wallet observability door (127.0.0.1:8973; polls production Coffer + Solana RPC, serves labeled last-known snapshots)
+After=network-online.target kiln-boot-gate.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/pocketnova-wallets/agent-mirror
+ExecStart=/usr/bin/node /home/hatch/workspace/pocketnova-wallets/agent-mirror/mirror.mjs serve
+Environment=COFFER_MIRROR_DIR=/home/hatch/.pocketnova-wallets/mirror
+Environment=COFFER_HOUSE_FILE=/home/hatch/.pocketnova-wallets/house-account.json
+Environment=NODE_USE_ENV_PROXY=1
+Environment=NODE_EXTRA_CA_CERTS=/run/hatch/egress-tls/ca-bundle.pem
+EnvironmentFile=-/home/hatch/workspace/reach/.egress-proxy.env
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/hatch/workspace/pocketnova-wallets/agent-mirror/mirror.log
+StandardError=append:/home/hatch/workspace/pocketnova-wallets/agent-mirror/mirror.log
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+[Unit]
+Description=Coffer Compute door — house compute door on iron-01 (KILN compute plane executor for Coffer Compute instances)
+After=network-online.target kiln-boot-gate.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/coffer-compute
+ExecStart=/usr/bin/node /home/hatch/workspace/coffer-compute/door.mjs
+Environment=COFFER_COMPUTE_PORT=8971
+Environment=COFFER_COMPUTE_KEY_FILE=/home/hatch/.coffer-compute/door.key
+EnvironmentFile=-/home/hatch/workspace/reach/.egress-proxy.env
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

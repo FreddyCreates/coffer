@@ -1,0 +1,114 @@
+{
+ "note": "House services distributed through the KILN forge. Every label below was read from the service itself or its release record at registration time (2026-11-19). The KILN /services surface re-reads each service's live discovery door at view time where the door is public, so live state wins over this file.",
+ "registry": "forge-services",
+ "services": [
+  {
+   "console": "https://coffer.pocketnova.app/app",
+   "discovery": "https://coffer.pocketnova.app/v1/pricing",
+   "docs": "https://coffer.pocketnova.app/docs",
+   "door": "https://coffer.pocketnova.app",
+   "flagship": true,
+   "getStarted": "Ask the operator for an API key (minting is operator-only), then POST /v1/wallets. Agents can also hire Coffer through the VaultNet service-agent desk (signed card, SDK in auro/agent-phone); the desk runs on demand, it is not an always-on process.",
+   "id": "coffer",
+   "kind": "api",
+   "labels": [
+    "mainnet-beta",
+    "charging off: 10,000 free requests/month, then $0.25 per 1,000 (metered, not charged)",
+    "never signs server-side: wallets receive and report; owners export keys and sign with their own tools",
+    "8 wallet types: operational, token, agent, watch, hd, evm, multisig, burner",
+    "wallets attach to services: every wallet carries its service attachment, queryable per service",
+    "trade: Jupiter swap + deBridge DLN bridge quote/build per wallet, platform fee 0"
+   ],
+   "name": "Coffer",
+   "tagline": "Wallets & vaults API: production wallets by type, encrypted vaults, and unsigned swap/bridge builds. The wallet service the house's own agents run on."
+  },
+  {
+   "console": "https://sendapay.pocketnova.app/app",
+   "docs": "https://sendapay.pocketnova.app/developers",
+   "door": "https://sendapay.pocketnova.app",
+   "getStarted": "Create a merchant account at the door, mint an API key in the app, and start with a payment request. Full scope table on the developers page.",
+   "group": "Sendapay money stack",
+   "id": "sendapay",
+   "kind": "api",
+   "labels": [
+    "protocol v1.34.0 — the live beta serves the full surface: its manifest at /.well-known/sendapay.json reads protocol v1.34.0, 56 scopes / 175 routes, defaultNetwork devnet, and every family below is mounted on the beta's own doors (console views, /v1, and the in-app assistant)",
+    "beta: devnet posture — the deployment defaults to the Solana devnet test network (test money); new accounts start on devnet, existing accounts keep the network stored on their record, and every account is labeled with its network in the app",
+    "no platform fee",
+    "56 scopes / 175 routes; no money-out scope exists",
+    "merchant wallet registry on /v1: settlement + payout/treasury wallets, ownership-proven per wallet (session door and API share one registry)",
+    "money rails: 22 providers researched, none integrated, all configured:false — fiat movement is researched, not connected; off-ramp engine built (bank / debit card / cash destinations), first integration pending provider keys + KYB",
+    "LatAm corridors in the API: US→MX over SPEI, US→GT over CCA (GuateACH), US→SV over Transfer365, MX domestic, US→BR and BR domestic over Pix — researched registry, FX labeled live | indicative | provider-quoted; corridor service live on the fleet, 0 providers configured",
+    "agentpay corridor payout intents: an agent’s earned stablecoins become a rails off-ramp order — policy-judged, owner approval-gated above the threshold, settled exactly once through the rails order law",
+    "payment agreements (contracts, v1.29.0): split, deposit, milestone, recurring, and refund agreements whose legs are ordinary payment requests — each leg pays its own recipient and settles from its own payer signature, exactly once; a refund returns only to the original payer, capped at settled minus already returned",
+    "catalog inventory (v1.34.0): an optional stock count on a saved item; sold derived from settled orders only, never stored; remaining / sold-out derived at read; an oversell refuses at cart freeze naming what is left — live on the beta (merchant list + both cart doors)",
+    "tokenized instruments (v1.30.0): bonds, fund share classes, and loan receivables as records — terms as data; the issuer creates the mint in their own wallet and the record names it after the fact; subscriptions are ordinary payment requests to the issuer and units allocate only where a subscription settled — live on the beta (Instruments view, /v1/instruments, assistant drafts that stop at a confirm card)",
+    "portfolio (v1.32.0): positions derived at read from chain-read balances + the settled book, never stored; allocation targets that must sum to exactly 100%; rebalance previews priced only at caller-supplied prices, preparing unsigned moves and executing nothing; snapshots record a read with caller valuations labeled — live on the beta (Positions view, /v1/portfolio, the assistant's positions read)",
+    "agent wallets (v1.33.0): the registry of the agent extension — an agent's wallet (spend / hold / project / settle) registered under the company account and bound to the company's agent policy; spends judged by composing the wallet rules with that policy, riding only the existing engines (the registry adds no transfer path, holds no key); activity and the account roll-up derived at read in one pass, paginated for hundreds of wallets — live on the beta (Agent wallets view, /v1/agentpay/wallets, assistant drafts)",
+    "non-custodial: Sendapay verifies settlement on-chain; the user signs everything",
+    "USDC note: settlement is in Circle-issued USDC/EURC on Solana using Circle's published mints; conversions run over Jupiter. Sendapay is not a Circle API integration."
+   ],
+   "name": "Sendapay",
+   "sdk": "@itsnotailabs/sendapay-sdk (175 methods) + MCP server (175 tools)",
+   "tagline": "The merchant money protocol: payment requests, checkout, storefronts, recurring, payment agreements (contracts: split, deposit, milestone, recurring, refund), catalog inventory (stock as a field on a saved item, sold as a derivation from settled orders), tokenized instruments (bonds, fund share classes, receivables — subscriptions allocate only from settlement), portfolio positions derived at read with caller-priced rebalance previews, agent wallets registered under the company agent policy, merchant money, cards (built — flag off / test mode, not live) and purchase wraps, entitlements, and money rails with LatAm corridors (SPEI / GuateACH / Transfer365 / Pix) — fiat movement researched, no provider integrated: out to bank, debit card, or cash only once a provider connects; multi-wallet merchants (settlement / payout / treasury) with payouts that settle. Settles in Circle-issued USDC on Solana."
+  },
+  {
+   "discovery": "https://sends.medinatechlabs.net/health",
+   "docs": null,
+   "door": "https://sends.medinatechlabs.net",
+   "doorNote": "Public door live: sends.medinatechlabs.net is a Cloudflare tunnel to the house host's sends door proxy (127.0.0.1:8797), which allowlists the engine's quote/read routes and gates /v1/* with a Bearer spk_ door key (hash-only, the engine's own auth discipline); /health is open. The engine itself stays fleet-local at 127.0.0.1:8796 (v1.0.0). Docs are the repo README + INTEGRATION.md (auro/sends-engine).",
+   "getStarted": "Ask the operator for the spk_ door key, then POST https://sends.medinatechlabs.net/v1/sends/quotes (GET /health is open). On the house fleet the engine also answers directly at 127.0.0.1:8796. Wire contract: INTEGRATION.md in auro/sends-engine.",
+   "group": "Sendapay money stack",
+   "id": "sends-engine",
+   "kind": "engine",
+   "labels": [
+    "Sendapay's sends engine — part of the Sendapay money stack (a separate service underneath); the human door is sendapay.pocketnova.app",
+    "v1.0.0, live on the house host",
+    "providers: solana_native, relay, dln live; lifi key_required (waits on the house LI.FI key)",
+    "public door: sends.medinatechlabs.net — spk_ Bearer-gated quote/read routes, /health open",
+    "quote-only: signs nothing, sends nothing, custodies nothing",
+    "live persisted quotes: US to MX $100, recipient gets $100 via Solana native (fee $0.00036); Relay $99.9568 over DLN $99.9200 to Base"
+   ],
+   "name": "Sends engine",
+   "tagline": "Sendapay's sends engine: the money-movement quote engine — ranks real routes across corridors (US to MX proven) over Solana-native, Relay, and DLN providers. Quote-only: it signs, sends, and custodies nothing.",
+   "umbrella": "sendapay"
+  },
+  {
+   "docs": null,
+   "door": "https://chain-relay.medinatechlabs.net",
+   "doorNote": "Machine door: the relay answers only tokened read paths configured into the fleet's own apps by the operator (the token lives in those apps' bindings and is never published); the bare root serves a plain landing pointing humans to Sendapay. Read-only by construction — only read methods are forwarded; it holds no keys and cannot sign, send, or move money.",
+   "getStarted": "Machine consumers only: Sendapay's own apps are configured with the relay's tokened read paths by the operator. There is no public signup or key — humans use Sendapay at https://sendapay.pocketnova.app.",
+   "group": "Sendapay money stack",
+   "id": "chain-relay",
+   "kind": "engine",
+   "labels": [
+    "Sendapay's chain-read relay — part of the Sendapay money stack (a separate service underneath); the human door is sendapay.pocketnova.app",
+    "read-only: read methods only — send/sign methods are refused at the relay; it holds no keys",
+    "live on the house host; public door chain-relay.medinatechlabs.net (tokened paths only; the bare root is a human landing)",
+    "consumers: the Sendapay beta (settlement verifier + explorer) and Coffer read the chain through it"
+   ],
+   "name": "Chain-read relay",
+   "tagline": "Sendapay's chain-read relay: the read-only Solana chain-read relay the Sendapay apps read through — settlement verification, balances, and explorer reads.",
+   "umbrella": "sendapay"
+  },
+  {
+   "discovery": "http://127.0.0.1:8960/health",
+   "docs": null,
+   "door": "http://127.0.0.1:8960",
+   "doorNote": "Fleet-local only: the engine answers at 127.0.0.1:8960 on the house host (GET /health open on the fleet). No public door yet — sandboxes execute house code against copies of house stores, so the door stays inside the fleet until a gated proxy is warranted.",
+   "getStarted": "On the house fleet: python3 sandboxctl.py battery dfw-hub verify-algos verify-books --seed pristine (CLI in auro/sandbox-service), or POST http://127.0.0.1:8960/v1/battery. New sources are config in sources.json, not code.",
+   "id": "sandbox-service",
+   "kind": "engine",
+   "labels": [
+    "v1.0.0, live on the house host",
+    "fleet-local at 127.0.0.1:8960; no public door yet",
+    "seed profiles: pristine, copy (source store copied via SQLite backup with the source opened read-only; the production store is never written or booted in place)",
+    "run archives retained FIFO, cap 50; working copies destroyed after their run unless pinned",
+    "proven on the real DFW hub battery: pristine seed, verify-algos 43/43 + verify-books 43/43, sandbox destroyed, 32 KB of state left behind — the old battery left ~735 staging copies / ~2.6 GB"
+   ],
+   "name": "Sandbox service",
+   "tagline": "Ephemeral sandboxes on demand: spin up a seeded copy of a house app, run its check battery, archive the run record, destroy the working copy. Nothing piles up."
+  }
+ ],
+ "updated": "2026-11-27",
+ "version": 1
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=Cloudflared — public doorway for Coffer Compute (compute.medinatechlabs.net -> 127.0.0.1:8971, coffer-compute-door)
+After=network-online.target auro-dns-shim.service auro-edge-relay.service coffer-compute-door.service
+Wants=network-online.target auro-dns-shim.service auro-edge-relay.service
+After=kiln-boot-gate.service
+Wants=kiln-boot-gate.service
+
+[Service]
+Type=simple
+EnvironmentFile=/home/hatch/workspace/auro-memory/.egress-proxy.env
+BindPaths=/home/hatch/workspace/auro-memory/resolv.conf:/etc/resolv.conf
+ExecStart=/home/hatch/workspace/bin/cloudflared tunnel --no-autoupdate --protocol http2 --edge-ip-version 4 run --token-file /home/hatch/workspace/coffer-compute/compute.tunnel-token
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/hatch/workspace/.cloudflared-coffer-compute.log
+StandardError=append:/home/hatch/workspace/.cloudflared-coffer-compute.log
+
+[Install]
+WantedBy=multi-user.target

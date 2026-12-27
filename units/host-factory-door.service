@@ -1,0 +1,15 @@
+[Unit]
+Description=Coffer Compute Host Factory door — creates BVM hosts via the compute door (iron-01)
+After=network-online.target coffer-compute-door.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hatch/workspace/coffer-compute
+ExecStart=/usr/bin/node /home/hatch/workspace/coffer-compute/host-factory.mjs serve --port 8972
+EnvironmentFile=-/home/hatch/workspace/reach/.egress-proxy.env
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

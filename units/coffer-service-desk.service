@@ -1,0 +1,32 @@
+[Unit]
+Description=Coffer service agent desk — VaultNet hireable desk dispatching to live Coffer API (CORE_BACKEND=coffer-api)
+After=network-online.target vaultnet-relay.service
+Wants=network-online.target
+Requires=vaultnet-relay.service
+After=kiln-boot-gate.service
+Wants=kiln-boot-gate.service
+
+[Service]
+Type=simple
+EnvironmentFile=/home/hatch/workspace/reach/.egress-proxy.env
+Environment=NODE_USE_ENV_PROXY=1
+Environment=NODE_EXTRA_CA_CERTS=/run/hatch/egress-tls/ca-bundle.pem
+WorkingDirectory=/home/hatch/workspace/coffer-service-desk/app/examples/coffer-service-agent
+Environment=AGENT_ID=agent-wallets
+Environment=IDENTITY_FILE=/home/hatch/workspace/coffer-service-desk/agent-wallets.identity.json
+Environment=BUNDLE_DIR=/home/hatch/workspace/coffer-service-desk/bundles
+Environment=CONFIG_FILE=/home/hatch/workspace/coffer-service-desk/config.json
+Environment=RELAY_URL=http://127.0.0.1:8932
+Environment=CORE_BACKEND=coffer-api
+Environment=CORE_REGISTRY_FILE=/home/hatch/workspace/coffer-service-desk/registry.json
+Environment=COFFER_API_KEY_FILE=/home/hatch/.coffer-service-agent/service-api.key
+Environment=COFFER_API_URL=https://coffer.pocketnova.app
+Environment="CARD_OPERATOR=Medina Tech Labs / Coffer operator"
+ExecStart=/usr/bin/node /home/hatch/workspace/coffer-service-desk/app/examples/coffer-service-agent/service-agent.mjs
+Restart=always
+RestartSec=5
+StandardOutput=append:/home/hatch/workspace/coffer-service-desk/desk.log
+StandardError=append:/home/hatch/workspace/coffer-service-desk/desk.log
+
+[Install]
+WantedBy=multi-user.target
