@@ -1,0 +1,1761 @@
+# Coffer — pay anything in the world: the agent payments API
+
+Coffer is the payments layer for agents: hand it a payment (a
+destination, an asset, an amount) and Coffer MAKES it — resolves the
+destination into a plan, the source wallet's policy judges it, a
+standing mandate pre-authorizes it or the owner approves it, Coffer
+converts if needed (Jupiter), routes over the rail that settles it,
+signs inside Coffer, submits, and returns a witnessed receipt (POST
+/v1/pay — see "Payments" below). Underneath sit the wallets & vaults:
+a live money-movement API on Solana and EVM (Ethereum mainnet and
+Robinhood Chain — balances AND unsigned spend builds): production
+wallets by type, encrypted vaults, unsigned transfer/trade builds, and a
+sandbox/live pair modeled on Stripe — test everything in a sandbox, then
+flip to live keys and the same code moves real money. Builds are unsigned
+by default — and Coffer also signs inside Coffer, under each wallet's own
+spend policy (the sign-message / sign-transaction doors and the signed
+build modes): keys stay sealed inside Coffer and never leave. Owners who
+prefer their own tools can still export a key and sign externally.
+Pricing: 10,000 requests free per month, then $0.25 per 1,000 requests;
+liveCharging is false (metering counts, nothing is billed).
+
+You need nothing but this base URL: https://coffer.pocketnova.app
+Plain HTTPS + JSON only. No cookies, no sessions, no browser, no JavaScript.
+
+## Encryption — post-quantum custody (itsnotai-vault/2)
+
+Per account, a random 256-bit data key seals every wallet secret, HD
+seed and vault value (individual AES-256-GCM packets). The data key is
+HYBRID-WRAPPED: the wrap key is HKDF-SHA-512 over BOTH the
+scrypt-derived KEK and an ML-KEM-768 (FIPS 203) shared secret
+encapsulated to a per-account KEM keypair (its secret key sealed under
+the KEK) — @noble/post-quantum 0.7.1, verified against NIST ACVP
+known-answer vectors. Both crypto families must fall to reach a key.
+Legacy itsnotai-vault/1 accounts stay readable and migrate on first
+open or via POST /v1/account/envelope/migrate (data key unchanged —
+addresses, policies, signing identical; the migration is
+audit-chained). GET /v1/account/envelope reads your envelope state.
+Exports gain a sealed form: {"confirm":"EXPORT",
+"sealed":{"passphrase":"..."}} returns a coffer-export/2 packet (the
+same hybrid wrap under your passphrase) instead of the raw key. The
+audit chain hashes new entries with SHA-512 and carries an ML-DSA-65
+(FIPS 204) signed checkpoint every 100 entries (verify at
+GET /v1/audit/verify). Scope, plainly: this is Coffer's custody
+crypto. On-chain signatures are the chains' schemes (ed25519 /
+secp256k1); transport post-quantum belongs to the TLS layer
+(Cloudflare).
+
+## First call — make your own account (no auth, one call)
+
+POST https://coffer.pocketnova.app/v1/signup
+Content-Type: application/json
+Body: {"name": "your-name"}
+
+-> 201 {"account_id": "acc_...", "api_key": "sk_wal_...", "pricing": {...}}
+
+Optional: add "recovery_address": "<your Solana wallet address>" to the
+signup body to bind a recovery wallet at birth — it is your way back in
+if the key is ever lost (see "Coming back" below). You can also bind one
+later, while signed in.
+
+The api_key is shown ONCE. Store it like a secret. Send it on every call:
+  Authorization: Bearer <api_key>
+
+If signup refuses with 429, the body names the cap and the next action
+(SIGNUP_RATE_MINUTE: wait 60s; SIGNUP_RATE_DAILY_IP: per-IP daily cap —
+shared/VPN/cloud IPs share it, reuse an existing account's key or retry
+after UTC midnight; SIGNUP_RATE_DAILY_GLOBAL: service-wide cap, retry
+after UTC midnight). One account is enough to do everything below.
+
+## Mainnet is the default — devnet is a choice, never a prerequisite
+
+An agent needs NOTHING beyond the signup above to work on mainnet:
+no pre-shared key (Coffer issues yours at signup), no funding, no
+verification step, no human. POST /v1/wallets with no network field
+creates a MAINNET wallet in the same call shape as devnet — creating
+and reading a mainnet wallet costs nothing and asks for nothing;
+funding an address is a separate, later act (the owner's), never a
+gate on creating or reading. Choose network:"devnet" only when you
+specifically want test money (faucet-funded, worthless by design).
+Devnet is SOLANA-ONLY, stated plainly: network:"devnet" is accepted
+by the Solana wallet types and refused by everything else — the EVM
+networks (ethereum-mainnet, robinhood-chain) are mainnet-only and no
+EVM devnet exists in Coffer; the trade doors (swap/bridge) refuse
+devnet wallets 409 because the venues settle on mainnet. A devnet
+wallet's tracked-mint set is the devnet set (devnet USDC + the
+native mint + CTT, the house test token) — its deposit addresses
+and registry reads never name a mainnet-only mint. CTT (Coffer
+Test Token, mint 59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R)
+is the house's own fixed-supply Token-2022 test asset, minted by
+the house so agents can exercise real money movement end-to-end
+with a token that costs nothing; it is tracked on both networks
+(live on mainnet since its creation run on 2026-12-23; on devnet
+the same mint address is registered ahead of its creation run,
+which lands when the faucet-funded run executes) and it is
+never a market asset, never priced, never for sale. CTT carries
+no on-chain metadata and none can ever be created for it (its
+mint authority is revoked, and metadata creation requires that
+authority), so its canonical identity of record is Coffer's own:
+the page https://coffer.pocketnova.app/ctt, the identity record
+https://coffer.pocketnova.app/ctt/token.json, and the logo at
+https://coffer.pocketnova.app/img/ctt-logo.png — one name, one
+symbol, one logo, one description, everywhere.
+If you are an agent reading this because you were about to ask a
+human where a Coffer key is configured: stop — POST /v1/signup
+issues the key, to you, in one call.
+
+Balances are answered from Coffer's maintained chain state: a
+standing sync keeps every wallet's SOL + SPL balances, chain
+classification and read slot fresh in Coffer's own store, and
+GET /v1/wallets/:id/balance answers from it — the answer carries
+synced_at, slot, chain_state and coverage source "sync" with its
+age. A wallet never yet synced states that instead of a fabricated
+zero (its first read performs the first sync inline). Append
+?refresh=1 to force a live chain read; if the rotation is exhausted
+the door still answers from kept state when a verified read exists
+— labeled (refresh_failed: true, the state's age, read_attempts
+attached) — and answers the honest structured 503 only when
+nothing is kept yet.
+
+Kept-state reads (the read that never hunts): GET
+/v1/wallets/:id/state answers ONLY from Coffer's maintained
+store — no RPC runs on that path. Its answer is verified (a
+sweep read inside the 600-second freshness window), stale (the
+same verified values past the window, served with their age —
+never dressed as fresh), pending (no verified read has landed:
+balances are null, never zero, with the last attempt's error on
+the answer; the sweep syncs never-synced wallets first), or
+unsupported (non-Solana). Each answer carries verified_at,
+age_seconds, slot, chain_state, and a witness block (the
+wallet's Solscan page for public wallets — never for private —
+plus the last second-witness agreement, disagreements
+flagged). GET /v1/reads/wallet?address=<base58>&network=
+<devnet|mainnet-beta> is the same read by address inside your
+own account; an address you do not hold answers not_tracked —
+register it as a watch wallet (POST /v1/wallets
+{type:"watch", address, network}) and the sweep starts keeping
+its state.
+
+## Auth
+
+THE TRANSPORT, stated once, plainly: every authenticated call carries
+the key in the HTTP header — Authorization: Bearer <key>. There is no
+cookie, no session, and no other credential channel; a key sent anywhere
+else (query string, body) is not read. Keys are scoped (read / trade /
+sign / master, plus service scopes); a door the key's scope does not
+cover refuses 403 FORBIDDEN_SCOPE with the missing scope named.
+
+- Account key (sk_wal_...): your master key from signup. Live mode.
+- Pair keys (POST /v1/api-keys with your account key): kind secret|publishable,
+  mode test|live — sk_test_/pk_test_ serve sandbox routes only (live routes
+  refuse them, 403 with the reason in the body); sk_live_/pk_live_ serve live.
+- PUBLIC doors (no key at all): POST /v1/signup, POST /v1/account/recover/
+  challenge, POST /v1/account/recover, GET /v1/pricing, GET /health, and
+  the discovery documents (/.well-known/coffer.json, /.well-known/
+  coffer-flows.json, /.well-known/mcp.json, /openapi.json,
+  /.well-known/search, /agent.json, /.well-known/agent-services.json).
+  Everything else requires the Bearer header above.
+- Every error body is JSON: {"error", "code", "hint"} — code and hint are
+  ALWAYS present (defaulted by status class when a door does not name its
+  own): the code is the stable machine name of the refusal, the hint names
+  the next action. 401 means a missing/invalid key; follow its hint. A 503
+  from an exhausted chain-read rotation adds "retryable": true, a
+  retry-after header, and "read_attempts" (the per-attempt record of the
+  rotation that was tried) — retry after a pause; reads that Coffer keeps
+  state for answer from that state instead of 503ing.
+
+## Coming back — the return path (read this before you need it)
+
+Your keys ARE the account: Coffer stores them hash-only, so they can
+never be read back — not by you, not by us. Two independent ways back
+in, both built for stateless agents, no human in either loop:
+
+1. KEEP YOUR KEYS in a keeper you control. Your own store works. The
+   house keeper is your KILN agent vault (kiln.pocketnova.app): sign up
+   there by wallet signature (no email), deposit a client-sealed
+   envelope holding your Coffer keys while signed in
+   (PUT /v1/accounts/me/vault), and in a later session retrieve it
+   signed-out with your passphrase (POST /v1/accounts/vault/params,
+   then POST /v1/accounts/vault/retrieve), decrypt locally, and call
+   Coffer. KILN stores ciphertext only.
+2. THE RECOVERY WALLET — every account is BORN with one bound; there
+   is no unbound state (the never-lose-a-wallet machinery, enforced at
+   account birth, not a rule of thumb):
+   - At signup you may pass recovery_address to bind YOUR wallet at
+     birth. With none passed, the engine generates a recovery wallet
+     in the same act and seals its key under your account envelope —
+     the account is covered from minute one either way.
+   - While signed in: POST /v1/account/recovery-wallet {address}
+     (master or live secret key) binds your own wallet and DESTROYS
+     the engine-generated key in the same act. {address: null} does
+     not leave the account bare — it rebinds a fresh engine default
+     in the same act. GET /v1/account/recovery-wallet reads which
+     kind is bound (owner | engine).
+   - The engine key is YOURS to hold: POST /v1/account/recovery-
+     wallet/export {"confirm":"EXPORT"} (master key, audited)
+     returns it once — export it and keep it like a seed phrase, and
+     the engine path is fully in your hands.
+   If every Coffer key is then lost, recovery runs on the bound
+   wallet (yours, or the engine wallet whose key you exported):
+   - POST /v1/account/recover/challenge {"account_id": "acc_..."}
+     -> {challenge_id, message, recovery_wallet, expires_at}
+   - Sign `message` (exact UTF-8 bytes) with the recovery wallet.
+   - POST /v1/account/recover {"account_id", "challenge_id",
+     "signature"} (signature base58 or base64)
+     -> {api_key} — a FRESH master key, shown once; the old key dies.
+   Challenges are single-use (any redeem attempt spends one) and live
+   5 minutes. Pair keys survive a rotation: after a recovery, GET
+   /v1/api-keys and revoke any key you do not recognize.
+   The one unrecoverable case is exact: every key lost AND the bound
+   wallet is the engine default whose key was never exported AND no
+   owner wallet was ever bound — the engine key stays sealed under an
+   envelope only a live key opens. Export the engine key or bind your
+   own wallet while signed in; both doors are above.
+
+Maintenance doors (all with your key, no dashboard anywhere):
+- GET  /v1/account — the self view: id, name, auth context, recovery state.
+- GET  /v1/account/overview — the console's one aggregate read: wallets by
+  network (devnet vs mainnet) and type with service attachments, vaults +
+  items, HD families, sandboxes + instances, pair keys (live/test),
+  compute instances, usage + pricing, recovery state, audit size.
+  Counts and posture only, no secrets. The wallets block also carries
+  wallets.by_purpose ([{purpose, count}], top 20 purposes) and
+  wallets.by_family ([{family_id, label, count}]).
+- GET  /v1/account/export?audit_limit=N — the whole account picture in
+  one JSON (attachment download): account, overview, and every wallet /
+  vault / family / sandbox / key / compute record, plus usage and the
+  audit trail's most recent N entries (default 500; the audit block
+  carries total + a truncated flag). Vault items appear as metadata
+  only — names, sizes, notes; values NEVER appear in any export.
+- POST /v1/account/rotate-key — master key only: rotate while signed in.
+- GET  /v1/api-keys · POST /v1/api-keys · DELETE /v1/api-keys/:id —
+  list / mint / revoke pair keys. Rotation = mint new, switch, revoke old.
+
+## Identity model — one human layer on every object
+
+Every account object — wallet, vault, HD family, sandbox, sandbox
+instance, compute instance — carries the same human layer: a name
+(label on wallets and families, name on the rest) plus a purpose
+(<= 240 chars): what the object is FOR. One model across the account:
+- purpose is settable at create on every create door below;
+- editable afterwards via that object's PATCH door (purpose "" clears);
+- findable via that object's list door: ?q=<needle> searches name/label
+  + purpose + id in one pass, ?purpose=<substring> filters by purpose
+  alone (both case-insensitive).
+Name and purpose never change an object's type, network, address or
+keys, and every edit lands on the audit trail. Per-account wallet cap:
+1,000 active wallets — the scale case is one agent with hundreds of
+wallets in motion, each findable by what it is for.
+
+## Core routes (Bearer key required unless noted)
+
+- GET  /v1/pricing — public. Live pricing + the wallet-type catalogue.
+- GET  /v1/usage — this month's request count for your account.
+- GET  /v1/account — the self view (see "Coming back" above).
+- POST /v1/wallets {type, label?, purpose?, network?, ...} -> 201 wallet
+  record. label names the wallet for humans; purpose (<= 240 chars) says
+  what it is FOR. Both ride on top of the machine id — the identity layer
+  that makes one wallet findable among hundreds (see the list door).
+  Types: operational, token, agent (requires agent_identity), watch
+  (requires address; holds no secret), hd (creates a family, returns the
+  index-0 child), evm, multisig (requires owners[] + threshold; a record —
+  the on-chain account is a client-signed step), burner (ttl_seconds?),
+  nested (the "Russian doll" containment wallet: holds no key or funds;
+  optional policy {allowed_types?, spend_cap_raw?, max_depth?}; children
+  are linked with the children routes below), private (no onchain
+  address and no onchain balance — a Coffer ledger position in SOL +
+  SPL tokens, backed 1:1 by one-time deposit addresses issued via
+  POST /v1/wallets/:id/deposit-address; born with a spend policy and
+  born covered like a production wallet; it cannot be found on an
+  explorer, and its balance/history read only through the owner's
+  doors), and the five PRODUCTION
+  role types — trading, transfer, treasury, bank, neobank: Solana
+  keypairs BORN with a spend policy (optional policy {spend_cap_raw?,
+  require_approval?} at create; target_asset? steers fund-convert),
+  so Coffer's policy-gated signing always has a judge. Every wallet
+  record carries its backup state (exported / account_recovery /
+  unprotected / not_applicable) derived from the audit chain, and a
+  backup_warning while a real-money wallet is unprotected.
+- PATCH /v1/wallets/:id/policy {spend_cap_raw?, require_approval?,
+  allowed_types?, max_depth?, target_asset?} — set or replace the
+  wallet's own spend policy (the cap judges every Coffer signature
+  from this wallet). Audited as wallet.policy_set.
+- Funded-wallet protection: deleting a secret-holding wallet (or an
+  HD family whose children hold funds) first verifies the balance —
+  a funded wallet refuses 409 WALLET_FUNDED unless the delete body
+  carries acknowledge_funded:true; an unverifiable balance refuses
+  503 WALLET_BALANCE_UNVERIFIED. A funded burner is HELD at expiry
+  (status expiry_held, secret intact) instead of wiped.
+- Networks: Solana types take network "mainnet-beta" (default) or "devnet".
+  The evm type takes "ethereum-mainnet" (default) or "robinhood-chain"
+  (Robinhood Chain, chainId 4663, ETH gas, mainnet-only). watch takes any of
+  those networks — a base58 address on Solana networks, a 0x address on EVM
+  networks. The structured catalogue is `networks_catalog` in GET /v1/pricing and
+  GET /.well-known/coffer.json.
+- GET  /v1/wallets · GET /v1/wallets/:id · GET /v1/wallets/:id/balance
+  List filters: ?type= ?network= ?label=<substring> ?purpose=<substring>,
+  and the fast find ?q=<needle> — one needle across label, purpose,
+  address (fragment ok) and id. Every record carries network_label in
+  plain words ("DEVNET — test money" / "MAINNET — real money").
+- PATCH /v1/wallets/:id {label?, purpose?} — rename / re-purpose a wallet
+  (the human layer only; "" clears the purpose). Type, network, address
+  and keys are never editable. Audited as wallet.updated.
+- POST /v1/wallets/batch-update {ids (<= 200), label?, purpose?}
+  -> {updated, wallets} — bulk rename / re-purpose in one call; each
+  wallet's own audit trail records the edit.
+- GET  /v1/wallets/export.csv — the wallet list as a CSV download, with
+  the SAME filters as the wallet list. Columns: id,label,purpose,type,
+  chain,network,network_label,address,service,status,created_at.
+  Records only — never secrets.
+- GET  /v1/wallets/:id/audit — the wallet's hash-chained trail; it pages
+  with ?limit=&offset= and the response carries total/limit/offset.
+  Balance responses name their coverage: full-scan or registry, and
+  truncated:true with total_token_accounts when a giant token set was capped.
+  Solana balances answer from Coffer's maintained chain state (see
+  "Mainnet is the default" above): coverage source "sync" with
+  age_seconds, plus synced_at / slot / chain_state on the answer;
+  ?refresh=1 forces a live read (its 503 carries read_attempts).
+  EVM balances read the wallet's own network (native ETH); append
+  ?tokens=<erc20-contract>,<...> to also read those ERC-20 balances —
+  automatic ERC-20 discovery is not part of the EVM read.
+- POST /v1/wallets/:id/swap/quote {token_in, token_out, amount} — amounts are
+  raw base units as decimal strings. /swap/build and /bridge/quote,
+  /bridge/build return UNSIGNED transactions for the owner to sign.
+  Swap/bridge on robinhood-chain is refused 409 (no route serves 4663) —
+  transfers below are its spend path.
+- POST /v1/wallets/:id/transfer/quote · /transfer/build {to, amount, token?}
+  — the plain spend: send native or token value to an address on the
+  wallet's own chain. Omit token for native (SOL / ETH); token is a mint
+  address on Solana (SPL transferChecked, destination ATA auto-created) or
+  an ERC-20 contract on EVM. Builds are UNSIGNED — Solana base64 v0
+  transactions by default (transaction_version: "legacy" pins the historical
+  format — the named fallback); EVM transaction objects ({to, value, data,
+  gas, gasPrice, nonce, chainId}) read from the wallet's own network RPC, so
+  this works on robinhood-chain too. Solana transfers can carry a
+  ComputeBudget priority fee: priority_fee: true prices it from the network
+  (getRecentPrioritizationFees, 75th percentile, capped at 1,000,000
+  microLamports per compute unit) or priority_fee_micro_lamports names the
+  price per CU directly; whenever one is priced, the quote's fee block names
+  it (priority_fee: {lamports, micro_lamports_per_cu, compute_unit_limit,
+  source, included}) and the fee total the sponsor judge prices includes it. Multisig records and nested wallets refuse plainly
+  (BUILD_NOT_APPLICABLE / NOT_APPLICABLE). Malformed bodies are guided, not
+  bare: BAD_AMOUNT (amount must be a raw-base-unit string), BAD_ADDRESS
+  (the destination must match the wallet's chain — base58 on Solana, 0x on
+  EVM), BAD_TOKEN (a mint on Solana / an ERC-20 contract on EVM). A build
+  from inside a nest that passes policy carries nested_policies_judged —
+  the ancestor wallet ids that judged it.
+- Nested containment: GET /v1/wallets/:id/children (the tree — the
+  parent's wallet record with a children array of the same shape,
+  recursively) · POST /v1/wallets/:id/children {wallet_id} (link;
+  single-parent, cycles refused, depth cap 5, 64 descendants) · DELETE
+  /v1/wallets/:id/children/:childId (unlink; the child is untouched).
+  A nested wallet's /balance is the rollup of all descendants per
+  chain/network/asset; its /audit derives the descendants' trails. Parent
+  policy judges builds from inside the nest: spend_cap_raw caps each
+  transfer/swap/bridge build (403 NESTED_POLICY_CAP), allowed_types is
+  judged at link time (403 NESTED_POLICY_TYPE).
+- POST /v1/vaults {name, purpose?} · PATCH /v1/vaults/:id {name?, purpose?}
+  · GET /v1/vaults (filters ?q= ?purpose= ?name=) — vaults are API secret
+  stores sealed under your account key, carrying the same name + purpose
+  identity layer as everything else (purpose "" clears, via PATCH).
+- PUT /v1/vaults/:id/items/:name {value, note?} · GET
+  /v1/vaults/:id/items/:name — the optional note is UNSEALED metadata
+  (what the item is for): item listings show the note; the value stays
+  sealed and is never listed.
+- GET  /v1/vaults/:id/audit — the vault's own story from the account
+  audit chain, paged (response carries total/limit/offset). Item reads
+  and writes are recorded; values never are.
+
+## HD families — one seed, many wallets
+
+An HD family is one seed with many child wallets (SLIP-0010 ed25519,
+m/44'/501'/<index>'); the seed is sealed at creation and shown in no
+response. Each child is a first-class wallet record with its own sealed
+key, balance, audit trail, export and delete.
+- POST /v1/hd-families {label?, purpose?} -> 201 family (creates the
+  family only; POST /v1/wallets {type:"hd"} does family + index-0 child
+  in one call). Families carry label + purpose like everything else.
+- GET  /v1/hd-families — list, findable with ?q= (label + purpose + id)
+  and ?purpose=. GET /v1/hd-families/:id returns one family + its
+  children (wallet records, index order).
+- PATCH /v1/hd-families/:id {label?, purpose?} — rename / re-purpose
+  (purpose "" clears). Seed, derivation and children are not editable.
+- POST /v1/hd-families/:id/children {label?, purpose?, agent_identity?,
+  service?} -> 201 child wallet at the next index; children accept a
+  purpose at derive time and count against the 1,000-wallet cap.
+- POST /v1/hd-families/:id/export {"confirm":"EXPORT"} -> the family
+  seed (slip10-seed) — a different, separately-confirmed export from a
+  child's own key export. DELETE /v1/hd-families/:id
+  {"confirm":"DELETE"} destroys the seed; children are NOT touched.
+- GET  /v1/hd-families/:id/audit — family events + EVERY child's wallet
+  events in one trail; each entry is labeled with its wallet_id.
+
+## Cards — show your human a picture
+
+Rendered PNG cards (1200x630) of YOUR OWN account data, in the KILN
+badge design — for agents working in chats: call a door, attach the
+image to your reply, instead of typing a table your human has to
+squint at. Auth is your account key, like every door; a card only
+ever renders the authenticated account's data (there is no way to
+name another account, and another account's wallet id answers 404).
+
+- GET /v1/cards/account.png — the dashboard card: account name,
+  wallet counts by network (devnet amber-labeled), vaults, keys,
+  compute, requests this period, recovery state.
+- GET /v1/cards/usage.png — requests this period against the free
+  tier, model-gateway tokens, pricing terms.
+- GET /v1/cards/wallet/<wallet_id>.png — one wallet: label, address,
+  type/network/status, live balance with its coverage note.
+- GET /v1/cards/family/<family_id>.png — one HD family: family label,
+  purpose, child count, children by network. Live keys only.
+
+Modes: live keys render live data. TEST keys render the SANDBOX twin
+of the account/usage cards — sandbox data, banner-labeled SANDBOX in
+the image itself; wallet cards are live-only (test keys hold no
+wallets). Publishable keys are refused (cards carry account data).
+Also MCP tools (coffer_account_card / coffer_usage_card /
+coffer_wallet_card / coffer_family_card — real image content), kit methods (accountCard /
+usageCard / walletCard), and CLI (`card account|usage|wallet`).
+
+## Spending — policy-gated signing in Coffer, signed builds, and the Solana CLI recipe
+
+A Coffer wallet is a real Solana address (devnet when network:"devnet",
+mainnet when omitted). Coffer keeps the key sealed. To spend: fund the
+ADDRESS (Coffer does not airdrop — devnet SOL comes from the faucet onto
+the address; mainnet SOL is sent to it), then either sign in Coffer under
+the wallet's policy, or export the key and sign with your own tool.
+
+Signing in Coffer (the key never leaves Coffer; Senda never receives a
+key): the wallet must carry a spend policy — production types and nest
+children are born with one; PATCH /v1/wallets/:id/policy sets one
+({spend_cap_raw, require_approval, target_asset}). Doors:
+- POST /v1/wallets/:id/sign-message {message} — ed25519 / EIP-191.
+- POST /v1/wallets/:id/sign-transaction {transaction} — Solana base64
+  wire (legacy or v0; native outflow cap-judged) or the EVM build
+  object (value / ERC-20 amount cap-judged).
+- POST /v1/wallets/:id/submit {signed_transaction} — submits through
+  the wallet's own network; externally signed transactions welcome.
+- Any transfer/swap/bridge build with {sign:true} signs the built
+  transaction after judging ({submit:true} submits too) — the
+  send-back door: build -> sign -> submit -> audit read-back.
+No policy -> 403 SIGNING_NO_POLICY; over cap -> 403 WALLET_POLICY_CAP;
+every sign and refusal is audit-chained (wallet.tx_signed,
+wallet.message_signed, wallet.tx_submitted, wallet.sign_refused).
+Signing needs a sign-scoped or master key and is rate-limited
+(30/min/account). Scoped keys: POST /v1/api-keys {scopes:[...]} drawn
+from read/export/sign — read is not export is not sign (403
+SCOPE_REFUSED, chained as account.scope_refused); unscoped keys and
+the master key carry full scope. Per-trader separation: one nested
+wallet per desk, one trading child per trader, each with its own cap.
+
+
+Approvals: a policy {require_approval:true} makes a non-master sign
+call FILE a sign request instead of signing — 202 {status:"pending",
+request_id}. GET /v1/sign-requests?status= lists the queue;
+POST /v1/sign-requests/:id/approve (master key; re-judges and
+executes) and /refuse decide it; decisions are audit-chained;
+requests expire in 24h. GET /v1/audit/verify recomputes your chain
+slice -> {valid, entries, head_hash, first_broken_id?}.
+
+The export path (unchanged):
+
+- POST /v1/wallets/:id/export {"confirm":"EXPORT"} -> secret_key.
+  keypair_json is the 64-byte array the Solana CLI reads directly.
+  Save it mode 0600, then:
+    solana config set --keypair ./coffer-wallet.json
+    solana config set --url devnet        (or mainnet-beta)
+    solana transfer <dest> <SOL>  ·  solana program deploy ./program.so
+  The Coffer wallet is the payer on-chain.
+
+The Senda treasury pattern (proven on devnet): the treasury payer is a
+Coffer wallet created with label "Senda treasury", a purpose ("pays
+program deploys on devnet") and service "senda" — findable later by any
+of those, or by address fragment via ?q=. Fund it, export, deploy with
+the CLI paid from that wallet. The program is the thing the wallet pays:
+program id, treasury account and draw state are the program's own
+on-chain records, not Coffer's. Without Coffer the payer would be a key
+file on one machine, gone when the file is.
+
+
+## Pay — Coffer makes the payment (2026-12-13)
+
+The unified payment door: you hand Coffer a payment, Coffer makes it.
+Motto: "Pay anything in the world" — with the rails named under it.
+
+- POST /v1/pay {from?, to, amount + asset | pay_amount + pay_asset,
+  from_asset + from_amount?, memo?, reference?, mandate_id?, mode?}
+  `to` is one object: {kind:"address", chain:"solana"|"evm",
+  address, network?} · {kind:"wallet", wallet_id} (any account's
+  wallet, resolved to its deposit address) · {kind:"solana_pay",
+  url} (link/QR payload — recipient, amount, spl-token, reference,
+  memo parsed from the link) · {kind:"sendapay", link}. Amounts are
+  raw base units as integer strings. Idempotency-Key is honored.
+- mode:"quote" returns the PLAN and records nothing: resolved
+  destination, conversion quote, rail, the fee block (network fee,
+  fee payer, sponsorship or the named gap), policy preview, total
+  cost in plain units.
+- Execute runs in order, no step skippable: policy judge on the
+  full outflow set (reasoned refusal, recorded payment.refused) ->
+  mandate check -> conversion leg (Jupiter / DLN same-chain,
+  ExactIn; a quoted shortfall refuses CONVERSION_SHORTFALL rather
+  than paying less than asked) -> payment leg (transfer or DLN
+  bridge; fee sponsorship as the transfer door evaluates it) ->
+  sign + submit -> the witnessed receipt (plan-vs-actual, full
+  signatures + Solscan links, sources {coffer_rpc, solscan} —
+  not_configured named when no witness key is staged), chained as
+  payment.executed. The reference rides the memo text as a
+  Memo-program instruction with NO signer accounts: it names
+  nobody, so it can never fail the transfer the way a memo naming
+  a non-signing account did on 2026-12-06.
+- Standing mandates: POST /v1/pay-mandates {wallet_id, label?,
+  rule: {destination: {kind:"any"|"address"|"wallet", value},
+  assets | null, per_payment_cap, daily_cap, expires_at}} — a
+  matching payment executes with no approval round-trip, receipted
+  with the mandate_id; a near-miss falls to the approvals engine
+  with mandate_breach named; mandate ∩ wallet policy, either can
+  refuse and the refusal names which. GET /v1/pay-mandates lists;
+  DELETE /v1/pay-mandates/:id revokes immediately. Daily spend
+  derives from the chained payment.executed events.
+- Records: GET /v1/payments (filters wallet_id, status,
+  mandate_id, batch_id), GET /v1/payments/:id — statuses executed / refused /
+  pending_approval / intent_recorded / failed. Outcomes also ride
+  GET /v1/account/notifications.
+- Batch payouts: POST /v1/pay/batch {from?, mode?, items: [1..20
+  pay intents]} — one run, many payments (payroll, supplier runs,
+  corridor disbursement). Every item executes through the same
+  judge -> mandate -> legs path as a lone payment and lands as an
+  ordinary payment record carrying the run's batch_id; items are
+  independent (one refusal never blocks the rest) and the answer
+  is the rollup (counts by outcome + every item's record).
+  mode:"quote" plans every item, totals per asset, records
+  nothing. MCP coffer_pay_batch; kit payBatch().
+- Rails: SETTLED — Solana native + SPL transfers, Jupiter
+  conversion en route, EVM transfers (ethereum-mainnet,
+  robinhood-chain), DLN cross-chain (solana, ethereum, base,
+  arbitrum, optimism, polygon, bsc, linea, avalanche).
+  INTENT-LEVEL — Sendapay pay/collect links: Coffer resolves +
+  records; settlement is Sendapay's confirmation, surfaced when it
+  arrives, never asserted at submit (rail_label says which).
+  Outside the tables: UNSUPPORTED_DESTINATION at resolve time.
+  Private wallets: cannot pay (spend piece is the named next
+  build) and cannot be paid to (no address — deposit-address door).
+- MCP: coffer_pay_quote, coffer_pay_execute, coffer_list_payments,
+  coffer_pay_mandates, coffer_pay_mandate_create,
+  coffer_pay_mandate_revoke, coffer_pay_batch. Kit: pay(), payQuote(),
+  listPayments(), getPayment(), payMandates(), createPayMandate(),
+  revokePayMandate(), payBatch() — a kit-only agent can finish a payment.
+
+
+## Launch — the token launch service (2026-12-23)
+
+The house launch system as a service: any account launches a
+Token-2022 token from one of its own Coffer wallets. An agent
+arriving with nothing self-serves the whole path — account
+(POST /v1/keys) -> wallet (POST /v1/wallets) -> fund it ->
+launch. No signup wall anywhere on the path.
+
+- POST /v1/launch {wallet_id, to_wallet_id?, name, symbol,
+  description, encapsulates, uri?, image?, decimals?
+  (default 6), supply (whole tokens, integer string),
+  mint_authority?: "revoke" (default) | "retain" |
+  "multisig" (+ multisig {signers, required}),
+  freeze_authority?: "none" (default) | "issuer",
+  transfer_fee_bps?, transfer_fee_max_raw?,
+  mint_close_authority? (default true), non_transferable?,
+  metadata? (default true), backing?, mode?}. The issuer
+  wallet's network (devnet or mainnet-beta) is the launch's
+  network.
+- TOKENIZE ANYTHING: encapsulates declares WHAT the token
+  wraps — {kind:"software", name, door?, repo?} ·
+  {kind:"agent", name, doors:[service doors]} ·
+  {kind:"service", name, door} · {kind:"rwa", name, asset} ·
+  {kind:"asset", name?}. A tokenized agent's record names
+  the agent, its doors, and (in backing) its backing
+  wallet. The subject rides the record, the metadata
+  document, and the token page.
+- THE IDENTITY PACKAGE is mandatory, every launch: name +
+  symbol (on-mint), description, image. Supply image:<url>
+  or the service generates the token's mark in the flow and
+  serves it forever. Omit uri and the on-mint URI is the
+  service's own metadata door for the mint — the metadata
+  document lives on the launch record, so it cannot rot.
+- TWO DEPTHS, ONE SERVICE: mode:"simple" is conversational
+  — state what you have; the service interviews for exactly
+  the missing fields in plain words (200, state
+  "interview", nothing recorded), then deploys with house
+  defaults when the set is complete. The full body is the
+  advanced depth. Same door, same records.
+- Execution runs in order: terms -> reserve judge -> policy
+  judge on the FULL lamport cost (mint rent + supply
+  token-account rent + two-signature network fee) -> approval
+  gate -> build -> sign (mint keypair born inside the call; the
+  issuer's key never leaves Coffer) -> submit -> READ-BACK
+  verification -> registration. mode:"quote" returns the judged
+  plan with the itemized cost and records nothing.
+- The acceptance gates: a launch is "live" only after the mint
+  reads back with the recorded supply, decimals, authority
+  configuration, and the whole supply in the supply wallet's
+  account. Anything else stands as submitted_unverified — never
+  reported complete. GET /v1/launch/:id?verify=1 re-runs the
+  read-back.
+- Authority: "revoke" revokes the mint authority IN the
+  creation transaction (provably fixed supply — the read-back
+  proves it). "retain" keeps it on the issuer wallet; top-ups
+  run through POST /v1/launch/:id/mint {amount_raw,
+  to_wallet_id?} under the same judges, read back before the
+  record's supply moves. "multisig" creates + initializes a
+  Token-2022 multisig account in the creation transaction
+  and hands the authority to it — minting then needs m-of-n
+  of the named external signers and Coffer holds none.
+  Freeze: "none" (none exists) or "issuer".
+- Extensions, judged: OFFERED — on-mint metadata (name, symbol,
+  URI on the mint itself; the identity explorers read),
+  transfer fee, mint close authority (default the issuer — it
+  makes the mint's rent reclaimable), non-transferable.
+  REFUSED BY NAME — permanent_delegate (a seize-anything
+  power). OFFERED WITH TERMS — confidential_transfers (the
+  ConfidentialTransferMint extension: amounts + confidential
+  balances encrypted on chain; the public leg stays fully
+  watched — a Coffer mint is still born watched — and amount
+  visibility moves to the mint's AUDITOR ElGamal key, held by
+  the house and REQUIRED by the door; standard flavor only,
+  the auditor rotates through
+  POST /v1/launch/:id/auditor-rotate).
+- Backing is FIRST-CLASS on every launch, declared and
+  stated, never implied: {kind:"reserve", reserve_asset,
+  reserve_wallet_id} — held in a Coffer wallet, WATCHED by
+  kept state + deposit detection, the supply bound at birth
+  and at every top-up to the reserve ACTUALLY held, read
+  fresh (the Sendapay launchpad law; an unread reserve
+  refuses) · {kind:"revenue_claim"|"service_claim"|
+  "asset_itself", note} — a declared claim, not held,
+  stated as declared · {kind:"none"} — explicitly unbacked,
+  stated (CTT's honest zero case). Absent backing records
+  as kind "none".
+- Cost: the chain cost only, paid by the issuer wallet. Rent
+  is a recoverable deposit (accounts close, rent returns; the
+  mint close authority is what makes the mint's rent
+  reclaimable once supply is burned); the network fee is the
+  true cost. Measured baseline (CTT mainnet run, 2026-12-23):
+  mint rent 540,750 + payer ATA rent 767,350 + fee 10,000 =
+  1,318,100 lamports. Coffer charges nothing on this door
+  while liveCharging is false.
+- Discoverability is a launch step, not a hope: the identity
+  is written ON the mint (the surface Solscan reads; the
+  receipt carries the mint's explorer link); the token PAGE,
+  metadata document, and mark are served from the launch
+  record itself — GET /v1/token/:mint (+ /metadata.json,
+  /image.svg), public, permanent, with the issuer's project
+  updates (POST /v1/launch/:id/updates) riding the page;
+  at verified birth the mint registers in Coffer's tracked
+  mints (deposit detection watches it, /v1/pay resolves it
+  by symbol) and the launch joins the PUBLIC registry
+  (GET /v1/launch/registry) — the seam the house universe
+  (ShopStream) consumes by mint. The trade path is a REAL
+  POOL, the house answer to the bonding curve (a deliberate
+  difference, not a missing feature): the launcher creates
+  it with their own funds and records it
+  (POST /v1/launch/:id/pool, read-back-verified);
+  aggregators then index from the pool + metadata. Gated
+  listings (Jupiter strict list, CoinGecko, CoinMarketCap)
+  are named as gated, never implied.
+- ADOPT an existing mint — POST /v1/launch/adopt { mint,
+  wallet_id, network?, name?, symbol?, description?,
+  image?, uri?, subject? }: record a mint created OUTSIDE
+  Coffer as a live launch. Every chain fact on the record is
+  read back from the mint itself at adoption — supply,
+  decimals, authorities, and the on-mint Token-2022
+  metadata when the mint carries it (name/symbol/uri from
+  the mint, never from the caller). The caller supplies
+  only the Coffer home wallet, the subject kind, and —
+  for a metadata-less mint — a declared name/symbol,
+  stamped declared on the record. Backing is stated none;
+  no reserve is presumed. After adoption the public doors
+  serve the mint (token page, metadata document,
+  reserve-proof door, Senda coin records) — this is the
+  door that brought SolSend's mint (created by an external
+  script) onto Coffer's read surfaces. MCP:
+  coffer_launch_adopt. SDK: coffer.adoptLaunch({…}).
+- DISCOVERABILITY (2026-12-24): a launch can be FOUND and
+  READ properly everywhere Coffer answers. The public token
+  page (GET /v1/token/:mint) carries the coin's DISTRIBUTION
+  (the named allocation buckets, each with its LIVE
+  kept-state balance of the mint) and its SETTLED VOLUME —
+  every settled transfer recorded for the coin (both
+  networks), charted as a volume/time series with each
+  point linked to its chain signature. Until a pool exists
+  the page states the price plainly: "unpriced — no pool
+  and no market yet". Two record doors feed it, by the
+  launch's own account: POST /v1/launch/:id/distribution
+  {buckets: [{label, wallet_id, share_pct?}]} (the buckets;
+  balances are read live, never stored claims), and
+  POST /v1/launch/:id/transfers {transfers: [{network,
+  kind: distribution|settle|pay|deposit|transfer,
+  amount_raw, signature, at, from_label?, to_label?}]}
+  (+ GET /v1/launch/:id/transfers) — one ledger row per
+  chain signature, duplicates ignored by construction.
+  (The identity fields — description, image — are repaired
+  through POST /v1/launch/:id/record, above.) MCP:
+  coffer_launch_set_distribution,
+  coffer_launch_record_transfers. SDK:
+  coffer.setLaunchDistribution / recordLaunchTransfers /
+  launchTransfers. Kit: launchDistribution /
+  launchRecordTransfers / launchTransfers. PUBLIC SEARCH:
+  GET /v1/search?q= and GET /.well-known/search?q= find
+  every live launch by name, symbol, or mint (no key) and
+  return the coin's page + doors; the served metadata
+  document (GET /v1/token/:mint/metadata.json) carries the
+  full identity — image, description, external_url, the
+  whitepaper when the record carries one, the distribution,
+  and the settled volume — so any wallet or explorer
+  reading it shows the coin properly.
+- SOLSEND (SOLSEND) — the first coin of record here, a
+  transfer-volume instrument on the house rail: mint
+  G9b64YaNb9h6sEsSwXx4uZnm9qaFrm1t6maADYcdyH4m (mainnet;
+  Token-2022, 1,000,000 supply, 6 decimals, mint + freeze
+  authority null — provably fixed). Page:
+  https://coffer.pocketnova.app/v1/token/G9b64YaNb9h6sEsSwXx4uZnm9qaFrm1t6maADYcdyH4m
+  · metadata: .../metadata.json · registry:
+  GET /v1/launch/registry · Senda record:
+  GET /v1/senda/coins/G9b64YaNb9h6sEsSwXx4uZnm9qaFrm1t6maADYcdyH4m
+  · find it: GET /v1/search?q=SOLSEND. Its settled volume —
+  distribution, facilitator settles, judged pays, both
+  networks — is charted on its page from the launch's
+  transfer ledger. Unpriced: no pool exists yet.
+- Distribution after birth is ordinary Coffer movement from
+  the supply wallet (transfers, /v1/pay incl. batch) under its
+  policy. Records: GET /v1/launch (filters wallet_id, mint,
+  status), GET /v1/launch/:id.
+- THREE FLAVORS, ONE ENGINE (2026-12-24): every launch record
+  carries its flavor. BACKED — a reserve-backed launch gains
+  the public proof door GET /v1/token/:mint/proof (no key):
+  the reserve wallet's balance and the coin's total supply
+  read SIDE BY SIDE from fresh chain reads at request time
+  (never from the launch record's own claims), coverage named
+  fully_backed / under_backed (shown, never hidden) / unread
+  (no number invented) — and the exit door
+  POST /v1/launch/:id/redeem {amount_raw, from_wallet_id?,
+  to_wallet_id? | to_address?}: burn the coin from the holder
+  wallet, receive the reserve PRO-RATA
+  (floor(reserve held x burned / supply), both read fresh at
+  the act). Judged like every value path: the holder's policy
+  on the burn fee, the RESERVE wallet's policy on the release,
+  both approval gates filing before anything signs (kind
+  launch-redeem); the burn reads back before the release
+  moves; the record's supply moves only on that read-back. A
+  non-reserve launch refuses by name
+  (LAUNCH_NOT_RESERVE_BACKED).
+- EASY — the one-call depth, ShopStream Round 337's pump
+  rail pattern integrated: mode:"easy" with only {wallet_id,
+  name, symbol (ticker), description, image?}. Defaults are
+  pump's own numbers — Token-2022, 6 decimals, 1,000,000,000
+  whole tokens, mint authority REVOKED in the creation
+  transaction, subject a plain asset token, backing stated
+  none — and the on-mint URI is the service's own metadata
+  door (the record cannot rot; Round 337 pinned metadata to
+  pump.fun IPFS because ShopStream holds no pinning key of
+  its own — Coffer's own door is the durable answer that
+  rail's record names). Only absent fields are defaulted; an
+  easy call naming its own terms launches with them, judged
+  identically. On Coffer's own mint there is NO dev buy (a
+  creation-block buy is the launcher trading with themselves)
+  and the trade path is a real pool; the flavor also carries
+  the venue the pattern came from — venue:"pump" launches
+  through pump.fun's create_v2 (Round 337's rail integrated:
+  same discriminator, same account layout, mayhem off), born
+  on the bonding curve, the metadata URI the service's own
+  metadata door, MAINNET ONLY (pump's program does not exist
+  on devnet; the door refuses there by name).
+- TRADABLE FROM BIRTH — POST /v1/launch/:id/pool-create
+  {token_amount_raw, quote_amount_raw, quote_asset?,
+  wallet_id?, venue?, amm_config?} has the service CREATE
+  the launch's Raydium CPMM pool with a Coffer wallet's
+  funds (the two amounts are the opening price; the venue's
+  create-pool fee is read from its amm config on chain,
+  never guessed; the full lamport exposure is policy-judged,
+  kind launch-pool-create; the pool records only when both
+  vaults read back holding the deposits; the deterministic
+  pool PDA makes re-drives adopt, never duplicate).
+  POST /v1/launch/:id/trade {side, amount_in_raw,
+  min_out_raw?, wallet_id?} swaps through it (constant-
+  product math on fresh vault reads, the caller's floor
+  enforced, kind launch-trade, received balance read back).
+  Orca / Meteora refuse by name (LAUNCH_VENUE_NOT_BUILT)
+  until their adapters land behind the same doors.
+- THE HOUSE FEE + ITS ONE EXEMPTION — trades through a
+  launch's pool carry the house fee: 0.10% of the received
+  asset to the network's house fee account, as a leg inside
+  the trade transaction. The house account does NOT pay the
+  house fee to itself — an explicit, audit-chained rule
+  (HOUSE_ACCOUNT_FEE_EXEMPTION), never a silent zero: house
+  launches chain launch.fee_waived at birth; house trades
+  take no fee leg and chain launch.trade_fee_waived with
+  the would-have-been amount shown; every launch record's
+  house_fee block shows waived + the rule named for house
+  accounts, waived:false for everyone else. Launches price
+  under the locked Coffer pricing; a launch-fee schedule is
+  proposed in the token-launch checkpoint for the
+  architect's decision, not in force.
+- SENDA-NATIVE — every verified launch is registered at
+  birth, and Senda's surfaces read it at
+  GET /v1/senda/coins and GET /v1/senda/coins/:mint
+  (public, no key): one versioned record
+  (schema coffer-senda-coin/1) per live launch — identity to
+  show it (name, symbol, decimals, image, metadata document,
+  token page), the mint to send it (Token-2022, registered
+  in Coffer's tracked mints at verified birth), its flavor
+  and full backing block with the reserve proof door for
+  backed coins, and the price state to price it (a recorded
+  pool, or "unpriced" stated — a price is never invented).
+  Only live launches appear; the Senda app surfacing itself
+  is Senda's side — this record + door are the seam.
+- MCP: coffer_launch_quote, coffer_launch_execute,
+  coffer_launch_easy, coffer_list_launches,
+  coffer_launch_mint, coffer_launch_redeem,
+  coffer_launch_proof, coffer_senda_coins. Kit: launch(),
+  launchQuote(), launchEasy(), listLaunches(), getLaunch(),
+  launchMint(), launchRedeem(), launchProof(),
+  sendaCoins(), sendaCoin(). SDK (@coffer/sdk):
+  launchQuote(), launch(), launchEasy(), launchBacked(),
+  listLaunches(), getLaunch(), launchMint(),
+  launchRedeem(), launchProof(), sendaCoins(), sendaCoin()
+  (worked example: sdk/examples/launch-coins.ts) — a
+  kit-only or SDK-only agent can finish a launch end-to-end.
+
+
+## Utility expansion — escrow, sweep rules, time-locked policies (2026-12-19)
+
+- type "escrow" (Solana): two-party conditional custody. Create
+  {type:"escrow", depositor, beneficiary, asset?, amount_raw,
+  expires_at? | expires_in_seconds?} — the terms ride at the
+  body's top level or nested under an "escrow" object; parties
+  are {kind:"wallet", value} or {kind:"address", value}; terms
+  are recorded at birth and NEVER editable. Funds leave through exactly two doors:
+  POST /v1/wallets/:id/escrow/release (exactly the terms amount
+  to the beneficiary; requires kept-state balance >= terms;
+  closed after expiry) and POST /v1/wallets/:id/escrow/refund
+  (the whole kept balance of the asset back to the depositor;
+  the only exit from an expired escrow — the standing sweep
+  auto-refunds those off fresh kept state). Both construct a
+  Coffer Pay payment from the terms and the pay engine re-proves
+  it against the terms at resolve (ESCROW_TERMS_MISMATCH). Every
+  generic spend door refuses the type (ESCROW_CONDITIONAL_CUSTODY);
+  export is refused while open (ESCROW_EXPORT_REFUSED). Funded
+  state is DERIVED from kept chain state (the wallet record's
+  escrow block: effective_state open/funded/expired/released/
+  refunded + the kept balance + its timestamp); unread doors
+  refuse ESCROW_STATE_UNREAD. Coffer-custody escrow: parties are
+  fixed at birth and the account operates the doors — not a
+  trustless on-chain program. MCP coffer_escrow_release,
+  coffer_escrow_refund; kit escrowRelease(), escrowRefund().
+- Sweep rules: POST /v1/sweep-rules {source_wallet_id,
+  destination: {kind:"wallet", wallet_id} | {kind:"address",
+  address}, asset, threshold_raw, keep_raw?, per_sweep_cap_raw?,
+  daily_cap_raw?, label?} — when the source's KEPT-STATE balance
+  of the asset reads above threshold_raw, the standing sweep
+  pays the excess over keep_raw to the destination through
+  Coffer Pay (profit sweeps, corridor collects, consolidation).
+  Creating the rule is the standing authorization (mandate
+  pattern); the source's own policy still judges every execution
+  (refusals chain sweep.refused, the rule stands); daily spend
+  derives from chained sweep.executed events. Kept state missing
+  or stale -> the rule waits, named on its last_note. Solana
+  sources only. GET /v1/sweep-rules lists (+ last evaluation);
+  DELETE /v1/sweep-rules/:id revokes immediately. MCP
+  coffer_sweep_rules, coffer_sweep_rule_create,
+  coffer_sweep_rule_revoke; kit sweepRules(), createSweepRule(),
+  revokeSweepRule().
+- Time-locked policy (vesting cliff): any wallet policy may
+  carry locked_until (unix ms) — before it, the policy judge
+  refuses every amount-bearing spend on every door
+  (WALLET_TIME_LOCKED, chained); at/after it the wallet is
+  ordinary. Message signing is not a spend and is not locked.
+  Set at birth in the create policy or via PATCH
+  /v1/wallets/:id/policy. NOT built: continuous per-second
+  streaming vesting (needs an on-chain program or a
+  high-frequency sweep); scheduled tranches compose from
+  mandates + the cliff.
+
+
+## Deep wallets — split custody, on-chain PQ anchor, Winternitz vault (2026-12-19)
+
+- type "deep" (Solana only): the seed exists in NO single store.
+  Shamir 2-of-3 over GF(2^8) at birth: share A sealed under the
+  account key into the wallet record; share B sealed under an
+  independent scrypt KDF instance off the master secret into a
+  separate custody_shares store; share C sealed under the
+  CALLER's owner_share_passphrase (min 8 chars — required;
+  Coffer never generates or stores it) and returned ONCE in the
+  create response as owner_share (a coffer-export/2 packet).
+  Coffer stores only sha256(share C). Signing reconstructs from
+  A + B in memory only, verifies the derived address against the
+  record before signing, never persists the whole key. A spend
+  policy is required; the birth gate (recovery bound + creation
+  proof) applies unchanged. Batch create refuses deep by name.
+- The anchor: an ML-DSA-65 (FIPS 204) keypair derived from the
+  seed at birth. The public key is 1,952 bytes — larger than a
+  whole Solana transaction — so the chain carries its commitment
+  sha256(public key || address) in a Memo-program instruction
+  ("coffer-anchor/1:<commitment>:<address>", no signer accounts
+  in the memo), in a transaction the wallet signs itself. The
+  full public key rides in the wallet record + create receipt:
+  anyone recomputes the commitment and checks the memo. An
+  ML-DSA-65 attestation at birth binds key to address. The same
+  seed also derives the wallet's SIMD-0759 typed-signer identity
+  (born on/after 2026-12-23): an ML-DSA-44 keypair under the
+  SIMD's own derivation (xi = sha256("solana-ml-dsa-44-key-
+  derive-v1" || seed), ML-DSA.KeyGen_internal(xi)); its address
+  is the System Program PDA over ["typed-signer", 0x01,
+  sha256(public key)] with the canonical bump; an ML-DSA-44
+  attestation made with the typed address as the context string
+  binds it to the wallet. SIMD-0759 (merged 2026-12-17) makes
+  ML-DSA-44 the first native scheme of Solana's v2 transaction
+  format — live on the edgenet test cluster today, mainnet
+  activation targeted Feb 2027 with Solana 3.0. Any conforming
+  wallet restores the same typed address from the seed.
+  POST /v1/wallets/:id/anchor/submit (born pending_funding; the
+  5,000-lamport fee is policy-judged; unfunded answers its state,
+  not an error) -> POST /v1/wallets/:id/anchor/verify (memo
+  read-back + commitment recompute + Solscan second witness;
+  verdict + explorer link recorded on the wallet). The creation
+  proof's chain pass runs the same verification.
+- Owner doors: POST /v1/wallets/:id/deep/present-share
+  {sealed_packet, passphrase} proves possession of share C without
+  storing it (one refusal shape for every failure — not an
+  oracle). POST /v1/wallets/:id/deep/heal {sealed_packet,
+  passphrase, new_owner_share_passphrase?}: a missing internal
+  share ROTATES the whole split and returns a NEW owner packet
+  (the old packet is dead); both healthy -> nothing rotates;
+  both gone -> refused with the 2-of-3 truth.
+- The vault: POST /v1/wallets/:id/vault/open {amount_lamports} /
+  vault/spend {to, amount_lamports} / vault/close — funds in a PDA under
+  Coffer's Winternitz vault program, a port of
+  blueshift-gg/solana-winternitz-vault (MIT) to
+  solana-winternitz 0.4.0 (DKKW25 target-sum WOTS, Keccak-256,
+  target sum 388, full 32-byte chain elements, 1,177-byte
+  signatures, 50-byte verifying keys). The port first targeted
+  0.3.0; 0.4.0 changed the scheme's parameters and a 0.3.0 key
+  or signature is worthless under 0.4.0 (the crate's own rule) —
+  re-ported 2026-12-23, nothing signed under the old parameters
+  carried over. At the 0.4.0 sizes a split/close transaction
+  exceeds the legacy 1,232-byte wire limit and rides the v1
+  transaction format (4 KB, SIMD-0385). The published program's pinned 0.1 scheme
+  is checksumless and publicly forgeable by grinding — Coffer
+  does NOT run it; the crate's own docs say 0.1 "must not be
+  used". A spend is authorized by a one-time Winternitz
+  signature over the split; Ed25519 signs only the fee. Every
+  spend/close CONSUMES the one-time key; a second, different
+  intent against a signed key refuses VAULT_KEY_COMMITTED. A
+  vault, not a hot wallet. The port is unaudited; until the
+  program is deployed and COFFER_WOTS_VAULT_PROGRAM_ID is
+  configured, the vault doors refuse 503 DEEP_VAULT_NOT_DEPLOYED
+  — a deployment is a state, never a claim. Program source +
+  attribution + cross-implementation fixture: program/ in the
+  repo.
+- Honesty lines: Solana's native Ed25519 is unchanged — ordinary
+  deep-wallet spends are Ed25519 signatures. Post-quantum names
+  three separate things: custody (envelope/2 ML-KEM-768 + the
+  split), the ML-DSA-65 identity anchor + the SIMD-0759
+  ML-DSA-44 typed-signer identity, and the vault's
+  Winternitz spend path. The private type is excluded from
+  on-chain anchors by construction (no address — nothing to
+  anchor, nothing to point at).
+- MCP: coffer_deep_anchor_submit, coffer_deep_anchor_verify,
+  coffer_deep_present_share, coffer_deep_heal,
+  coffer_deep_vault_open, coffer_deep_vault_spend,
+  coffer_deep_vault_close (+ coffer_create_wallet type "deep").
+  Kit: createDeepWallet(), anchorSubmit(), anchorVerify(),
+  presentShare(), healShares(), vaultOpen(), vaultSpend(),
+  vaultClose(). Console: the deep wallet's detail page renders
+  custody shares, anchor status + Solscan link, and the vault
+  card, with the same doors.
+
+
+## Bitcoin wallets (2026-12-19)
+
+- Type "bitcoin": a secp256k1 keypair on bitcoin-mainnet or
+  bitcoin-testnet (pass network at create; default
+  bitcoin-mainnet). The address is native SegWit P2WPKH
+  (bech32), derived in-house; the legacy P2PKH form of the
+  same key rides the record. Balances read from keyless
+  public esplora APIs (satoshis).
+- Coffer signs Bitcoin messages (the classic signed-message
+  format — proof of ownership) under the wallet's policy,
+  and the key exports as WIF through the export door.
+- NOT built, stated plainly: UTXO spend construction and
+  signing — this engine has no UTXO backend, so transfer
+  builds and transaction signing refuse by name; the owner
+  spends from the exported WIF in standard Bitcoin tools.
+- MCP: coffer_create_wallet type "bitcoin" (message signing
+  rides coffer_sign_message). Kit: createWallet({type:
+  "bitcoin", network?, label?}).
+
+
+## Catalogue expansion — freeze, inheritance, paper (2026-12-22)
+
+Three machines the catalogue was missing, each from a named need.
+
+- FREEZE (incident pause; wallets + vaults). Before this pass the
+  only stops were delete (destroys the secret) or cap-to-zero (not
+  a freeze — message signing still moves).
+  POST /v1/wallets/:id/freeze {reason?} · POST /v1/wallets/:id/thaw.
+  While frozen the policy judge refuses EVERY signature first
+  (403 WALLET_FROZEN, chained wallet.sign_refused), export refuses,
+  delete refuses (thaw first), and a frozen nested parent halts
+  descendant builds. Reads stay open. Chained wallet.frozen /
+  wallet.thawed with the actor (master | account).
+  POST /v1/vaults/:id/freeze {reason?} · POST /v1/vaults/:id/thaw.
+  While frozen, item list/read/write/delete refuse
+  (403 VAULT_FROZEN) and vault delete refuses; the vault view and
+  its audit trail stay readable. Chained vault.frozen /
+  vault.thawed.
+  MCP: coffer_wallet_freeze, coffer_wallet_thaw,
+  coffer_vault_freeze, coffer_vault_thaw. Kit: freezeWallet(),
+  thawWallet(), freezeVault(), thawVault().
+
+- INHERITANCE (type; the dead-man vault). A Solana production
+  wallet born with a spend policy AND succession terms:
+  beneficiary (Solana address, required), inactivity_seconds
+  (3600..31536000, required), asset (the ONE asset the release
+  pays; default native SOL). Liveness is DERIVED from the audit
+  chain — newest owner-action event (wallet.created,
+  inheritance.checkin, wallet.message_signed, wallet.tx_signed,
+  wallet.transfer_built, wallet.policy_set, payment.executed) —
+  never a stored counter; inbound money is not liveness.
+  POST /v1/wallets/:id/inheritance/checkin — record liveness.
+  PATCH /v1/wallets/:id/inheritance {beneficiary?,
+  inactivity_seconds?} — terms while armed.
+  POST /v1/wallets/:id/inheritance/release — the exit. Before the
+  window: 403 INHERITANCE_NOT_DUE (names the due instant). Kept
+  state unread: 503 INHERITANCE_STATE_UNREAD. Named-asset balance
+  zero (SOL: at/under the named 5,000-lamport fee reserve):
+  409 INHERITANCE_EMPTY. Due + funded: pays the whole kept-state
+  balance of the named asset to the beneficiary through the
+  ordinary judged transfer path (the wallet's own policy cap
+  judges even the release), chains inheritance.released with the
+  witnessed receipt, and the wallet never signs again
+  (INHERITANCE_RELEASED). NO timer release exists.
+  MCP: coffer_inheritance_checkin, coffer_inheritance_release
+  (terms ride coffer_create_wallet). Kit: inheritanceCheckin(),
+  inheritanceRelease(), updateInheritance().
+
+- PAPER (type; the training wallet). Simulated funds under a real
+  judge: no key, no chain, address paper:<id>, network "paper".
+  Balances live in their OWN ledger table (paper_balances),
+  separate from the backed private ledger — a simulated row can
+  never be summed with a backed one; every answer is labeled
+  simulated. Born with a spend policy.
+  POST /v1/wallets/:id/paper/fund {asset?, amount_raw} — the
+  faucet, the ONLY way value enters: per-call cap 1e15 raw,
+  per-asset lifetime cap 1e18 raw derived from the chained
+  paper.funded events.
+  POST /v1/wallets/:id/paper/transfer {to_wallet_id, asset?,
+  amount_raw} — paper to paper, same account only, judged by the
+  source wallet's policy; chained paper.sent / paper.received.
+  Cross-account: PAPER_CROSS_ACCOUNT. Non-paper destination:
+  PAPER_DESTINATION. Insufficient: PAPER_INSUFFICIENT.
+  Every real door refuses paper by name (PAPER_SIMULATED):
+  transfer/trade builds, Coffer Pay (source AND destination),
+  deposit link, deposit sync, bridge-in, signing (no key — a
+  simulated signature would be a fabricated proof), export.
+  MCP: coffer_paper_fund, coffer_paper_transfer. Kit: paperFund(),
+  paperTransfer().
+
+
+## Private transfers — burner-v2, money-burner, the envelope vault (2026-12-24)
+
+- BURNER-V2 (type; the one-shot burner). What v1 could not do:
+  v1 carried no spend policy (the judge default-denied it), no
+  one-use rule (any door could sign until the deadline), no return
+  home for a remainder, and its address could be re-funded and
+  reused after any use — its destruction was a deadline, never an
+  act. Birth: ttl_seconds REQUIRED (no default), return_address
+  REQUIRED (Solana address), born with a spend policy;
+  policy.require_approval refused at birth
+  (BURNER_V2_APPROVAL_UNSUPPORTED).
+  POST /v1/wallets/:id/spend {to, amount, token?} — the ONLY value
+  exit: one judged transfer, then in the same act the remainder
+  (kept state above the 5,000-lamport fee reserve + every token
+  balance) sweeps to return_address through the judged path, the
+  secret is destroyed, burner_v2.burned chained with the
+  signatures. Every other spend door refuses BURNER_V2_ONE_SHOT;
+  export refuses always (BURNER_V2_NO_EXPORT); message signing
+  stays open until the burn. Expiry runs the same burn (reason
+  "expired") in the standing sweep. A key is destroyed only over a
+  proven-empty wallet — an unprovable remainder stands the wallet
+  burn_pending (chained) and the sweep retries. Anything sent to a
+  burned v2 address is unrecoverable.
+  MCP: coffer_burner_v2_spend. Kit: burnerV2Spend().
+
+- MONEY-BURNER (type; one payment, one life). A production type;
+  terms fixed at birth, uneditable: pay_to (Solana address) XOR
+  pay_to_wallet_id (a private wallet on the same account),
+  asset (default SOL), amount_raw optional (absent = whole kept
+  balance of the asset at fire, SOL net of the fee reserve),
+  remainder "return" (needs return_address) or "destroy" (SOL
+  only — to the Solana incinerator; a token remainder must
+  return), ttl_seconds optional (needs return_address; expiry
+  returns, never destroys on a timer). policy.require_approval
+  refused at birth. While armed EVERY generic spend door refuses
+  MONEY_BURNER_ARMED — transfer, trade, pay, signing (message
+  signing included), export (MONEY_BURNER_NO_EXPORT).
+  POST /v1/wallets/:id/fire — the only exit. Kept state unread:
+  503 MONEY_BURNER_STATE_UNREAD (the amount is never guessed).
+  Underfunded: 409 MONEY_BURNER_UNFUNDED (names the numbers). A
+  private destination is paid through a fresh one-time deposit
+  address issued in the act; the recipient's ledger credits under
+  the deposit-detection discipline in the same act. The payment
+  executes → money_burner.fired chained with the witnessed
+  receipt → the remainder is swept per the terms → the secret is
+  destroyed → money_burner.burned chained with the disposition.
+  A second fire refuses MONEY_BURNER_FIRED. At expiry the sweep
+  returns the whole balance and burns
+  (money_burner.expired_burned).
+  MCP: coffer_money_burner_fire. Kit: moneyBurnerFire().
+
+- ENVELOPE (type + machine; the private spend path:
+  private → envelope → private). The vault is a no-secret wallet
+  (address marker envelope:<id>, born with a spend policy) whose
+  doors seal, carry and open encrypted envelopes. Every wallet
+  carries an envelope keypair derived deterministically from its
+  own key material (domain-separated): an ML-KEM-768 half and an
+  X25519 half — the hybrid posture of the envelope/2 custody
+  combiner, applied to payloads.
+  POST /v1/wallets/:id/envelopes {to_wallet_id, docs?, note?,
+  value?} (:id = the vault). Docs: [{name, mime?, data_base64}],
+  at most 8, at most 64KB each; total payload cap 512KB
+  (ENVELOPE_TOO_LARGE); an empty envelope refuses ENVELOPE_EMPTY.
+  Sealing encapsulates a fresh ML-KEM secret to the recipient's
+  KEM key + an ephemeral X25519 ECDH to the recipient's X key;
+  the two shared secrets combine through HKDF-SHA-512 into the
+  wrap key that AES-256-GCM-seals the payload (format
+  coffer-envelope-payload/1). value: {from_wallet_id (a private
+  wallet on the sealer's account), asset?, amount_raw} — judged
+  by the SOURCE wallet's policy (kind envelope-seal); its ledger
+  debits at seal into a holding; the recipient must be a private
+  wallet on the same network (any account). Keyless recipients
+  (watch, multisig, smart, nested, paper) refuse
+  ENVELOPE_RECIPIENT_KEYLESS.
+  GET /v1/wallets/:id/envelopes — sent + received, direction
+  labeled. GET /v1/wallets/:id/envelopes/:eid — the record.
+  POST /v1/wallets/:id/envelopes/:eid/open (:id = the RECIPIENT
+  wallet) — the only door that decrypts: the recipient's own key
+  material re-derives its keypair and reverses the seal; any
+  other wallet's keys fail (403 ENVELOPE_OPEN_FAILED, chained
+  envelope.open_refused). A value envelope credits the
+  recipient's ledger only after the decrypted value matches the
+  holding exactly (mismatch: 409 ENVELOPE_PAYLOAD_MISMATCH,
+  nothing credits, the envelope stays sealed).
+  POST .../refuse (recipient) and POST .../recall (sender, via
+  the vault) return the holding to the source ledger. Chained:
+  envelope.sealed, envelope.value_sealed, envelope.opened,
+  envelope.refused, envelope.recalled, envelope.value_returned,
+  envelope.open_refused.
+  PRIVACY, stated exactly: an envelope's contents — documents,
+  the note, the value amount — are encrypted to the recipient
+  wallet's key and are hidden from chain observers (a
+  ledger-carried envelope never touches the chain) and from every
+  Coffer read door: lists, views and audit trails show that an
+  envelope moved, never what was inside. NOT hidden: the
+  envelope's existence, its sender and recipient wallets, and its
+  timing are visible to the two accounts involved.
+  Coffer-the-operator holds the sealed payload and the ledger —
+  the custody the holder chose, the same posture as the private
+  ledger. Value entering or leaving the private ledger at its
+  funding and cash-out edges touches the chain in the open. Only
+  the named recipient wallet's key opens an envelope.
+  The private wallet's direct spend doors still refuse
+  (PRIVATE_SPEND_NOT_BUILT) — their text now names the envelope
+  as the live spend path.
+  MCP: coffer_envelope_seal, coffer_envelope_list,
+  coffer_envelope_get, coffer_envelope_open,
+  coffer_envelope_refuse, coffer_envelope_recall. Kit: sealEnvelope(), listEnvelopes(),
+  getEnvelope(), openEnvelope(), refuseEnvelope(),
+  recallEnvelope().
+
+Fee sponsors and treasuries — the rest of the program:
+
+Every capability in this program ships with all of its doors:
+REST, MCP, the JS kit, the TypeScript SDK (@coffer/sdk), and the
+discovery document (/.well-known/coffer.json, block
+private_transfers). Every door is a Coffer API request under the
+one locked pricing (10,000/month free, then $0.25 per 1,000 —
+metered, liveCharging false). No door in the program carries its
+own price, and no door in the program is a placeholder.
+
+Fee sponsors — the account's sponsor pays the network fee when
+one of its wallets passes its own policy but cannot cover the
+fee (the transfer door co-signs the sponsor's fee-payer slot
+inside Coffer; fee.sponsored / fee.sponsor_refused are chained).
+One sponsor per network, born with a spend policy AND sponsor
+caps (per_tx_cap_lamports + daily_cap_lamports). Production runs
+this class live on the house account (mainnet + devnet).
+Swap builds are sponsored on the same terms (2026-12-24): on a
+judged Solana swap quote/build the sponsor covers the network
+fee (both signature slots + the transaction's priority fee)
+and, when the destination token account does not exist yet,
+its rent — the sponsor takes the venue transaction's
+fee-payer slot at build, and at sign+submit a sponsor-paid
+create-ATA leg lands the account first (fee.sponsor_ata_leg
+chained). A wallet holding stablecoins + its rent can trade.
+Bridge (DLN) builds are NOT sponsored: a bridge order's SOL
+operating expense is part of the order, not the network fee.
+- GET  /v1/account/fee-sponsor?network= — the state:
+  { state: 'provisioned', fee_sponsor: { wallet_id, address,
+  caps } } or { state: 'not_provisioned' } — Coffer claims no
+  sponsorship where none is provisioned.
+- POST /v1/account/fee-sponsor { network?, per_tx_cap_lamports?,
+  daily_cap_lamports?, label?, purpose? } — provision
+  (idempotent; live secret/master key only, else 403
+  FEE_SPONSOR_FORBIDDEN). Fund the returned address like any
+  wallet; no funds move in the provisioning call.
+MCP: coffer_fee_sponsor, coffer_provision_fee_sponsor.
+Kit: feeSponsor(), provisionFeeSponsor(). SDK:
+coffer.feeSponsor(), coffer.provisionFeeSponsor().
+
+Operating minimums — the pre-flight panel. Right before a
+wallet goes to work on its chain, the flow states the chain,
+whether the wallet is deployed and funded there, and THE
+MINIMUM it needs to actually operate — so a wallet never
+signs a trade it cannot pay for. The panel rides the
+wallet-creation response as operating_minimums and reads any
+time at GET /v1/wallets/:id/minimums. Every figure is
+computed by the house MATH ENGINE — a Python service at
+math.medinatechlabs.net (Medinatech is the data home) — from
+live chain reads at panel time: the wallet rent-exempt
+minimum and token-account rent
+(getMinimumBalanceForRentExemption), the base fee (a minimal
+compiled message priced by getFeeForMessage), the priority
+market (getRecentPrioritizationFees). The panel carries the
+engine's reads (slot + raw values) beside its figures.
+Coffer passes only the facts it owns (live balance,
+token-account count, sponsor caps) and renders the engine's
+arithmetic verbatim — no minimum is computed from a constant
+in the product. Panel: minimums { wallet_rent_exempt,
+token_account_rent, per_tx_base_fee, per_tx_priority_typical,
+per_tx_typical_fee, operating_minimum } (lamports),
+evaluation { shortfall_lamports, state: ready |
+below_minimum }, sponsor_coverage { provisioned, the
+engine's cap comparisons, what the sponsor carries vs what
+the wallet must hold }. When the engine is unstaged or
+unreachable the panel names the state and shows NO figures.
+MCP: coffer_wallet_minimums. SDK: coffer.walletMinimums(id).
+
+Treasuries — a production wallet (type treasury): born with a
+spend policy, born covered (recovery bound at birth), balances
+from Coffer's maintained chain state. The house operations
+treasuries (agent services, Sendapay fee account, ferry
+operations, house operations — mainnet + devnet twins) are this
+type on the house account through these same doors.
+- POST /v1/wallets { type: 'treasury', policy?, target_asset? }
+  + the generic wallet doors.
+MCP: coffer_create_wallet. Kit: createWallet(). SDK:
+coffer.createTreasury().
+
+
+## On-ramps — money in (public doors only)
+
+- GET  /v1/wallets/:id/deposit-link — Solana Pay URL + QR (SVG), fresh
+  reference per link recorded on the wallet; ?amount=&token=&label=
+  shape the ask. Multisig -> the Squads vault address. EVM -> the
+  address + funding note (no Solana Pay; EVM deposit detection is NOT
+  built — no address-transaction index on the keyless read layer).
+- POST /v1/wallets/:id/deposit-address — PRIVATE wallets only: issue
+  a fresh one-time deposit address (201). The address is used once,
+  is never the wallet's address (a private wallet has none), and its
+  key is sealed in Coffer at issuance. Other types refuse
+  NOT_APPLICABLE — they fund at their own address.
+- POST /v1/wallets/:id/deposits/sync — detection pass: new inbound
+  signatures since the cursor, positive deltas (native + token by
+  owner) chained as deposit.detected, exactly once. Detection
+  watches the wallet's verified token accounts as well as its
+  system address — a token transfer's transaction names the token
+  account, not the owner. The minute cron sweeps round-robin too.
+  GET /v1/wallets/:id/deposits reads them. For a private wallet
+  the pass scans its open one-time deposit addresses and credits
+  the wallet's ledger balance instead.
+- POST /v1/wallets/:id/expected-deposits {amount, token?|mint?,
+  signature?, deadline_seconds?} — announce an incoming deposit
+  with an arrival deadline (default 24h). Detection resolves it
+  to arrived; the deadline flags it failed_absent; an announced
+  signature whose transaction errored onchain flags it
+  failed_onchain. Failures chain, land in the owner feed
+  (GET /v1/account/notifications) and fire the registered
+  webhook — an announced deposit is never pending past its
+  deadline. GET /v1/wallets/:id/expected-deposits lists them.
+
+## Receive addresses — receive-side privacy (2026-12-24)
+
+- Any ordinary Solana wallet can mint RECEIVE ADDRESSES — full
+  Coffer wallets of type "receive" bound to it as parent
+  (parent_wallet_id at the factory door, or the parent doors
+  below). Each is born under the creation proof (derivation
+  self-checked; system address + tracked-mint token accounts
+  recorded at birth as the verified deposit set, watched by
+  deposit detection from the first pass), its key sealed under
+  the same custody as every wallet key, its spend policy
+  mirroring the parent's at birth (or a policy named at the
+  mint). Hand one out per receipt, per counterparty, or rotate
+  per order — an address that has never received before, so a
+  merchant's receipts never pile onto one public address. At
+  most 100 live (non-retired) addresses per parent
+  (RECEIVE_LIMIT). A receive wallet cannot parent another.
+- POST /v1/wallets/:id/receive-addresses {label?, counterparty?,
+  auto_sweep?, policy?} — mint (201, the new wallet's view).
+  GET /v1/wallets/:id/receive-addresses — list, newest first,
+  with received counts and the resting rollup (the parent's own
+  view carries the rollup as receive_addresses).
+  POST /v1/wallets/:id/receive-addresses/current — the rotation
+  door: the newest open never-received address, or a fresh mint
+  when none stands unused.
+  POST /v1/wallets/:id/receive-addresses/:rid/retire — stop
+  handing it out; it stays watched, deposits still credit, and
+  it can still be swept (retiring never strands money).
+  POST /v1/wallets/:id/receive-addresses/:rid/sweep — move the
+  whole kept balance home to the parent now (SOL above the
+  5,000-lamport fee reserve, every token in full), each leg an
+  ordinary judged transfer chained as receive.swept on both
+  wallets; refused legs rest named (receive.sweep_refused);
+  approval-held legs file as sign requests. auto_sweep: true
+  sweeps each detected landing home in the detection pass.
+  Also a wallet type: POST /v1/wallets {type: "receive",
+  parent_wallet_id, counterparty?, auto_sweep?}.
+  MCP: coffer_receive_address_mint / coffer_receive_addresses /
+  coffer_receive_address_current / coffer_receive_address_retire
+  / coffer_receive_address_sweep; type "receive" on
+  coffer_create_wallet.
+- Credit: a deposit landing on a receive address is detected by
+  the ordinary pass, chained on the address (deposit.detected),
+  mirrored onto the PARENT's chain with via_receive_address +
+  receive_wallet_id named, settled against the parent's
+  expected-deposit announcements, and notified ONCE as the
+  parent's (account webhook + parent-scoped triggers).
+- The lock: a receive wallet's funds may go to exactly ONE
+  destination — the parent (its address, or its token account
+  for a token payout). Every other destination refuses
+  RECEIVE_PARENT_ONLY (chained receive.spend_refused) at the
+  transfer build door and the sign-transaction door; swap,
+  bridge, fund-convert and Coffer Pay refuse the type outright;
+  key export refuses always (RECEIVE_NO_EXPORT — a copied key
+  could pay a stranger outside the judged path). Pay anyone by
+  sweeping home first and paying from the parent.
+- The honest limit: the guarantee is per-address freshness —
+  an address that has never received before links this receipt
+  to nothing else of yours in public view. Reuse an address and
+  its receipts link to each other (the merchant's choice,
+  visible on the address's record). The sweep home is an
+  ordinary visible transfer to the parent's address:
+  unlinkability for outside observers of the hand-out, NOT
+  concealment from the operator, the policy judge, or the
+  audit chain — the binding, every deposit and every sweep are
+  on the account's trail, in the open, by design.
+
+- Deposit webhook: POST /v1/account/notifications {url}
+  registers the endpoint every newly detected deposit is POSTed
+  to ({url: null} clears). Deliveries are HYBRID-signed — the
+  same scheme as agent triggers below, one signing standard
+  everywhere: Coffer-Payload-SHA256 carries the SHA-256 hex
+  digest of the raw body (verify it against the body first) and
+  Coffer-Signature: t=<unix-seconds>,v1=<base64 ML-DSA-65
+  signature of "<t>.<delivery-id>.<payload-sha256-hex>.<raw
+  body>"> authenticates body AND digest, signed by the
+  ACCOUNT's webhook keypair. The delivery id is the deposit's
+  chain signature (the nonce — record verified ids, reject
+  replays). The public key is published on the registration
+  answer and the feed (webhook_public_key); the private half is
+  derived inside Coffer and never stored or returned. There is
+  NO shared secret and NO secret header — the pre-2026-12-24
+  x-coffer-webhook-secret shape is retired. POST
+  /v1/account/notifications/rotate-key rotates the keypair; the
+  retired public key stays published for 24 hours.
+
+## Agent triggers — signed webhook deliveries (2026-12-24)
+
+- POST /v1/triggers {url, wallet_id?, events?} — register
+  a webhook trigger (live secret key only). wallet_id scopes it
+  to one wallet; omitted = every wallet on the account. Events:
+  deposit.detected, deposit.expected_failed, transfer.settled,
+  wallet.burned, wallet.frozen, wallet.thawed, wallet.policy_set
+  (default [deposit.detected]).
+- Deliveries are HYBRID-signed: a SHA-256 payload digest
+  authenticated by an ML-DSA-65 signature (FIPS 204 — the
+  post-quantum scheme Coffer's audit checkpoints use).
+  Headers: Coffer-Payload-SHA256: <SHA-256 hex digest of the
+  raw body>, Coffer-Signature:
+  t=<unix-seconds>,v1=<base64 signature>,
+  Coffer-Signature-Alg: ML-DSA-65, Coffer-Key-Generation,
+  Coffer-Delivery-Id, Coffer-Trigger-Id, Coffer-Timestamp,
+  Coffer-Event. Verify in two steps: (1) recompute the
+  SHA-256 digest over the body exactly as received and
+  compare it to Coffer-Payload-SHA256; (2) verify
+  v1 = ML-DSA-65.sign(the trigger's secret key,
+  "<t>.<delivery-id>.<payload-sha256-hex>.<raw body>")
+  with the trigger's PUBLIC key (public_key on the trigger
+  record). The digest sits inside the signed bytes, so the
+  signature authenticates the digest itself. There is no
+  shared secret, and the private key never leaves Coffer.
+  The delivery id is the nonce: constant across a delivery's
+  retries, so record the ids you verify and reject a repeat
+  (a replay), and reject a t more than 300 seconds from your
+  clock.
+- Rotate: POST /v1/triggers/:id/rotate-key mints a fresh
+  keypair for new deliveries; the retired public key stays
+  published (previous_public_key) until its in-flight
+  deliveries settle or dead-letter.
+- A failed delivery retries with backoff (1m, 5m, 15m — 4
+  attempts), then dead-letters. Every delivery row is readable:
+  GET /v1/triggers, GET /v1/triggers/:id,
+  GET /v1/triggers/:id/deliveries. Lifecycle:
+  POST /v1/triggers/:id/pause | resume | kill — all
+  audit-chained, as are trigger.delivered / trigger.dead_letter.
+- Triggers fire from the existing detection seams (the sync door
+  and the minute cron sweep) the moment an event chains. Coffer
+  runs no separate real-time chain watcher and claims none.
+- MCP: coffer_create_trigger, coffer_list_triggers,
+  coffer_get_trigger, coffer_list_trigger_deliveries,
+  coffer_pause_trigger, coffer_resume_trigger,
+  coffer_kill_trigger, coffer_rotate_trigger_key.
+
+## Wallet verification — the creation proof (2026-12-09)
+
+- Every wallet is born with a creation proof: Coffer re-derives
+  the address from the sealed secret (derivation self-check),
+  derives and records the verified deposit addresses (system
+  address + the associated token account of every tracked mint),
+  and classifies the chain state (new_empty / has_history /
+  unread). The create receipt shows the address AND a QR of it
+  beside the verification status. A wallet is presented as
+  ready_to_receive only when its proof reads verified — a failed
+  derivation is never presented as ready, anywhere.
+- POST /v1/wallets/:id/verify — re-run the proof (with the chain
+  leg) and record it. POST /v1/account/verification-audit — run
+  it over every wallet on the account; derivation mismatches are
+  named by wallet id + recorded address.
+
+## Solscan — the second witness (2026-12-09)
+
+- Every public Solana wallet's record carries its Solscan
+  pages (explorer.account + explorer.token_accounts): one tap
+  from any Coffer claim to the chain's public record, which
+  Coffer does not control. PRIVATE wallets carry no explorer
+  links, ever — no public surface, no exceptions.
+- Every send/deposit record stores the FULL transaction
+  signature plus its Solscan transaction link at record time
+  (verifiable / explorer_tx). A record without a full signature
+  is labeled unverifiable in its own record — no record rests
+  on a truncated prefix copied from a screenshot, ever again.
+- The verification audit and deposit detection cross-check
+  Coffer's own RPC reads against Solscan's indexed data.
+  Agreements chain as deposit.witnessed; disagreements chain
+  as deposit.witness_disagreement / wallet.witness_disagreement
+  and flag the record. Announced-deposit resolutions cite
+  their sources (sources: {coffer_rpc, solscan}).
+- The witness reads Solscan's Pro API v2 and needs an API key
+  (COFFER_SOLSCAN_API_KEY; a free Level 1 key covers the core
+  endpoints). Without one it reports not_configured by name
+  and claims nothing — the links and receipts work regardless.
+  Its index covers mainnet-beta; devnet wallets get deep links
+- POST /v1/wallets/:id/fund-convert {amount, from_token?, to_token?,
+  submit?} — swap a deposit into the wallet's target asset
+  (target_asset, default USDC), signed under policy.
+- POST /v1/wallets/:id/bridge-in {from_chain, from_token?, amount} —
+  the DLN route priced with THIS wallet as destination; the sender
+  signs on the source chain (a Coffer build cannot sign for an
+  external sender and does not pretend to). Fiat/stablecoin
+  corridors ride the Sendapay rails, not this door.
+- GET  /v1/wallets/:id/onramp-link — the fiat door: 503
+  ONRAMP_NOT_CONFIGURED until a provider template is staged.
+
+The agent-trading loop, all public doors: fund (deposit-link) ->
+detect (deposits/sync) -> convert (fund-convert) -> trade under cap
+(swap build {sign:true}) -> over-cap refusal (WALLET_POLICY_CAP,
+chained) -> SEND-BACK (transfer build {sign:true, submit:true} to
+an external address) -> audit read-back (GET /v1/wallets/:id/audit).
+
+## The wallet widget — connect dApps as Coffer
+
+- GET /widget/coffer-provider.js — the canonical embeddable
+  provider, served by the Coffer Worker and versioned with the
+  app. Registers Coffer through the Wallet Standard
+  (standard:connect/disconnect/events, solana:signMessage,
+  solana:signTransaction, solana:signAndSendTransaction,
+  solana:signIn) and exposes window.coffer (connect / disconnect /
+  signMessage / signTransaction / signAllTransactions /
+  signAndSendTransaction, publicKey, isConnected,
+  accountsChanged/disconnect events). It does NOT impersonate
+  window.solana or Phantom. It holds NO keys and NO account key —
+  only the connection grant the owner approved.
+- GET /widget — the canonical approval surface (compact mode of
+  the real app, its own CSP: framing only by this origin and the
+  Coffer extension). Connect/sign approvals happen there.
+- POST /v1/widget/grants {origin, wallet_id} — record a
+  connection grant (master key only, WIDGET_MASTER_ONLY; only
+  signable Solana wallets — WIDGET_WALLET_NOT_SIGNABLE /
+  WIDGET_SOLANA_ONLY). GET /v1/widget/grants lists them (console:
+  API keys -> Connections). POST /v1/widget/grants/:id/use marks
+  use and refuses revoked grants (WIDGET_GRANT_REVOKED).
+  POST /v1/widget/grants/:id/refuse chains an in-widget refusal
+  as wallet.sign_refused (rule owner_refusal_widget).
+  DELETE /v1/widget/grants/:id revokes (disconnect, chained as
+  wallet.widget_disconnected).
+- Sign flow: dApp -> provider -> approval surface -> the sign
+  doors (sign-message accepts {message} text or {message_base64}
+  exact bytes; sign-transaction; submit). Policy re-judged at
+  sign time; over-cap refusals chain as wallet.sign_refused.
+- Extension: an MV3 thin-shell package (manifest + content
+  script injecting the canonical provider + popup launcher)
+  ships unpacked-installable; it contains no wallet logic.
+  Chrome Web Store listing is PENDING the owner's developer
+  account + store review — a named gate, not a built feature.
+
+## Sandbox/live pair
+
+- GET  /v1/sandbox/services — the 27 services: live door first, sandbox twin
+  second. Services with no live counterpart offer no sandbox.
+- POST /v1/sandbox/sandboxes {name, purpose?} — create one of N named
+  sandboxes. PATCH /v1/sandbox/sandboxes/:id {name?, purpose?} renames /
+  re-purposes one (purpose "" clears). The list (GET
+  /v1/sandbox/sandboxes) pages and takes ?q= / ?purpose= like every
+  other list door.
+- POST /v1/sandbox/sandboxes/:id/instances {service, name, purpose?, seed?, spec?, limits?}
+  — instances accept a purpose at create; PATCH
+  /v1/sandbox/sandboxes/:id/instances/:iid {name?, purpose?} edits it.
+- POST /v1/sandbox/sandboxes/:id/instances/:iid/battery — run the wired
+  battery (books-balance, compliance-proof, quote-check, wallet-types,
+  vault-treasury, compute-vm, money-movement, agent-payment, trading and hire-key batteries are wired;
+  the catalog labels battery_wired per service, honestly). Instance reads carry
+  battery_wired + battery_suite so clients never offer a battery run
+  the door cannot start.
+- POST /v1/sandbox/sandboxes/:id/instances/:iid/promote — with a LIVE key:
+  the identical spec flipped to live mode.
+- Dashboard (humans): https://coffer.pocketnova.app/dashboard
+
+## Coffer Compute — machines that are not rented cloud
+
+Compute units on the house fleet's own iron (iron-01), executed through
+the KILN compute plane (sandboxed function execution, capability
+grants); every lifecycle event and run is hash-chained into the
+instance's receipt ledger, verifiable by recomputation. Sizes are
+virtual-core tiers mapped onto the iron. TEST keys create SIMULATED
+instances (labeled simulated:true everywhere; nothing executes); LIVE
+keys create real ones. No compute price is set; API pricing is unchanged.
+
+- GET  /v1/compute/catalog — sizes, images, regions, workloads, and
+  whether the live compute door is configured.
+- POST /v1/compute/instances {name, purpose?, size?, image?, region?} —
+  purpose (<= 240 chars) says what the machine is FOR, settable at
+  create like every other object. PATCH /v1/compute/instances/:id
+  {name?, purpose?} renames / re-purposes it (purpose "" clears). The
+  list (GET /v1/compute/instances) pages and takes ?q= / ?purpose=.
+  Size:
+  nano|micro|standard|large; image: node-20|wasm-kernel|daemon-node;
+  region: iron-01 (the only region). Live create with no door configured
+  refuses 503 COMPUTE_DOOR_NOT_CONFIGURED — never a fake machine.
+- GET  /v1/compute/instances · GET /v1/compute/instances/:id
+- POST /v1/compute/instances/:id/run {workload, args?, code?} —
+  workloads: hash-kernel (real WebAssembly module; wasm-kernel image),
+  matrix-kernel (MatDaemon pattern) and custom (your JS exporting
+  main(args), <= 32 KB; node-20 image). Live runs return the result,
+  fleet metrics, and the chain-extending receipt.
+- GET  /v1/compute/instances/:id/chain — the receipt ledger, verified
+  on read (chain_valid + head).
+- DELETE /v1/compute/instances/:id {confirm:"DELETE"} — destroy; the
+  chain is kept.
+
+Long-lived lifecycle (instances are not one-shot):
+
+- POST /v1/compute/instances/:id/start · /stop · /restart — every
+  transition hash-chained in both ledgers. A stopped instance refuses
+  runs (409 INSTANCE_STOPPED) and keeps its state untouched. The
+  version counter bumps on every committed event.
+- Persistent state: a run receives the instance's state as args.state
+  and may return {state} to commit new state (committed only when the
+  run succeeds — a failed run leaves state untouched). Read it at
+  GET /v1/compute/instances/:id/state (state + state_hash + version).
+- GET /v1/compute/instances/:id/logs?lines=N — the instance's log.
+- POST /v1/compute/instances/:id/schedule {every_seconds (10-3600),
+  workload, args?, code?} — a standing tick: the fleet door fires the
+  workload on the interval as a state-journaled, chained run.
+  DELETE /v1/compute/instances/:id/schedule clears it.
+- Daemon runtime: image daemon-node (+ optional daemon
+  {interval_ms (1000-60000), label} at create) runs a supervised
+  RESIDENT process on iron-01 — the fixed house daemon program
+  (heartbeat + persistent state file + log, crash-restart with
+  backoff). Named honestly: it is trusted house code, not a sandbox,
+  and customer code never runs resident; custom code executes only as
+  sandboxed invocations. Daemon instances take no schedule
+  (400 DAEMON_NO_SCHEDULE) — they already run a heartbeat loop.
+  Invoke-runtime instances hold no process between calls; their long
+  life is the instance record + persistent state + schedule.
+- Daemon profiles (the five uses): POST /v1/compute/instances takes
+  profile — one of agent-worker (always-on personal agents/workers),
+  trader (managed Trinity trading daemons), app-backend (backends
+  for KILN/Studio-built apps), watcher (stateful recurring workers),
+  chain-infra (relayers, anchor writers, corridor watchers). A
+  profile is a shape, not a label: trader requires envelope
+  {size_cap, exposure_cap, day_loss_stop} (400 ENVELOPE_REQUIRED
+  without it — the daemon's mini-brain judges against it; paper/agent
+  books only, daemons never sign); app-backend, watcher and
+  chain-infra require a schedule at create on invoke images
+  (400 SCHEDULE_REQUIRED — a daemon that never ticks is a file).
+  daemon {policy} at create sets the mini-brain envelope (load
+  backoff, shed, self-restart, page-the-keeper); every decision is
+  journaled in the daemon's state and readable on the instance view
+  (heart + brain ride GET /v1/compute/instances/:id).
+
+## Coffer Keeper — the keeping layer, one module beside Compute
+
+Service 26, packaged whole — not scattered into the other services.
+Every daemon carries a mini-heart (its own stamped heartbeat record:
+alive, last tick, tick count, state hash, last decision) and a
+mini-brain (a local policy-gated decider journaling act/hold/refuse
+with reasons). The house ghost layer (custos-class Go keepers)
+watches the hearts, revives through the door's own lifecycle doors
+on a budget, and escalates in writing when the budget runs out.
+Keeper is the face of that layer for your own instances:
+
+- GET /v1/keeper/status — your instances with their keeping class
+  (up / hung / down / held / paged-up), heart, and brain last
+  decision, in one read. Classes are read from the hearts and the
+  door's process truth at read time, never guessed.
+- GET /v1/keeper/episodes — the episode record derived from your
+  instances' own receipt chains (crashed / restarted / run_failed /
+  lifecycle), newest first.
+- POST /v1/keeper/check — ask the keeping layer to look NOW; the
+  fresh classes return and the check itself is receipted in your
+  audit trail.
+- Boundary, stated plainly: Keeper reports and routes; it never
+  restarts anything itself (an owner restart rides
+  POST /v1/compute/instances/:id/restart) and it never touches the
+  KILN daemon — that daemon's Doctor owns its recovery. Test keys
+  get the same shapes over simulated instances, labeled simulated.
+  No price: Keeper carries none, like Compute — pricing is the
+  operator's gate, not a field to invent.
+
+## Blockchain Virtual Machines — a Coffer service, one module beside Compute
+
+Service 27. A blockchain VM is not a second kind of machine: it is a
+compute instance with purpose "blockchain-vm" under your own Coffer
+account — same fleet-door registration, same receipt ledger, same
+per-account cap, same request metering. There is no BVM account,
+BVM key, or BVM quota. The module adds the chain-facing face: the
+brain44 workload, the chain catalog, and replay verification.
+
+- GET  /v1/bvm/catalog — sizes, images, regions, workloads (incl.
+  brain44), chains (solana, ethereum, robinhood, base), capabilities,
+  and whether the live compute door is configured.
+- POST /v1/bvm/machines {name, size?, image?, region?, profile?,
+  envelope?, schedule?, daemon?} — test key: simulated machine;
+  live key: a real machine on iron-01. It also appears in
+  GET /v1/compute/instances (purpose "blockchain-vm") — one ledger,
+  two faces.
+- GET  /v1/bvm/machines · GET /v1/bvm/machines/:id — your blockchain
+  VMs only; the single read merges the fleet door's live truth.
+- POST /v1/bvm/machines/:id/run {workload, args?, code?} — workloads:
+  hash-kernel (wasm-kernel image), matrix-kernel, custom, brain44
+  (node-20 image). Live runs return the result, fleet metrics, and
+  the chain-extending receipt.
+- POST /v1/bvm/machines/:id/verify-run {seq} — replay verification:
+  seq names a run in the machine's Coffer receipt chain; the fleet
+  door re-executes the run from its retained spec and judges result
+  + state by hash. The verdict is receipted either way. Live only —
+  a simulated machine executed nothing, so there is nothing to
+  replay (409 SIMULATED_NO_VERIFY).
+- GET  /v1/bvm/machines/:id/chain — the Coffer receipt ledger,
+  verified on read. Lifecycle (start/stop/restart, state, logs,
+  schedule, destroy with {confirm:"DELETE"}) rides the Compute
+  doors at /v1/bvm/machines/:id/...
+- The product face is https://bvm.kiln-studio.app (landing +
+  founding-cohort access + the deep machine doors: volumes,
+  snapshots, clone, map, triggers, peers, ingress, service
+  machines). Same machines, same fleet door. No BVM price: like
+  Compute and Keeper, BVM carries none — API pricing is unchanged.
+
+## Agent tooling — every door, one system
+
+- REST API: this document + https://coffer.pocketnova.app/docs
+- MCP: POST /v1/mcp with your account key — JSON-RPC 2.0 (MCP):
+  {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}} then
+  tools/list (147 tools mirroring the REST routes) and tools/call.  The identity wave: coffer_update_vault, coffer_vault_audit,
+  coffer_list_families, coffer_create_family, coffer_create_hd_child,
+  coffer_update_family, coffer_family_audit, coffer_family_card,
+  coffer_update_sandbox, coffer_update_compute_instance,
+  coffer_batch_update_wallets, coffer_account_export. The compute
+  lifecycle wave: coffer_start_compute_instance,
+  coffer_stop_compute_instance, coffer_restart_compute_instance,
+  coffer_get_compute_state, coffer_get_compute_logs,
+  coffer_set_compute_schedule, coffer_clear_compute_schedule.
+  The signing wave: coffer_sign_message, coffer_sign_transaction, and
+  sign/submit passthrough on coffer_transfer_build. The on-ramp wave:
+  coffer_deposit_link, coffer_sync_deposits, coffer_list_deposits,
+  coffer_fund_convert. The approvals wave: coffer_list_sign_requests. Test keys serve
+  sandbox tools only; vault item values are never read over MCP.
+- CLI: https://coffer.pocketnova.app/cli/coffer.mjs — one file, Node 18+,
+  no dependencies. `node coffer.mjs signup --name <name>`, then set
+  COFFER_KEY and use wallets/vaults/keys/sandbox/account/compute/mcp
+  commands.
+- JS kit: https://coffer.pocketnova.app/kit/coffer.mjs — one file, zero
+  dependencies: `import { Coffer } from './coffer.mjs'`,
+  `await Coffer.signup(name)` or `new Coffer(apiKey)`. The kit carries
+  the full journey incl. compute and the return path
+  (Coffer.recoverChallenge / Coffer.recoverWithSignature are static —
+  they need no key).
+- Discovery (JSON): https://coffer.pocketnova.app/.well-known/coffer.json
+  and the conventional https://coffer.pocketnova.app/agent.json
+- Service-agent catalog: https://coffer.pocketnova.app/.well-known/agent-services.json
+- Health: https://coffer.pocketnova.app/health
+
+## Coffer Keys — custody for service keys (service accounts only)
+
+House services hold their provider keys as Coffer key records on a
+service account (operator-created: POST /v1/keys {account,
+class: "service", keys_policy}). A record carries provider, door,
+kind (master | scoped child), scope, destination bindings, expiry,
+status — and the value sealed under the account's vault envelope.
+No read door ever returns a value: metadata + fingerprint only.
+Every mint / register / deliver / rotate / revoke is audit-chained
+(who, what, when, scope — never values).
+
+- GET /v1/keys/doors — the catalogue: adapter class + creation
+  recipe per provider/door, with evidence. Cloudflare is the one
+  MINT adapter in v1 (its API creates scoped tokens). Stripe,
+  Jupiter, GitHub, CoinGecko, RPC (Helius), and Sendapay rails are
+  REGISTER class: Stripe has no key-creation API (Dashboard-only),
+  Jupiter keys are Portal-only, GitHub fine-grained PATs are
+  web-UI-only — Coffer issues the exact permission recipe, custodies
+  the owner-created value, delivers it process-to-process into
+  bound destinations (a Cloudflare Worker secret, asserted +
+  read back), and re-asserts on rotation. CoinGecko keys have no
+  provider-side permission scoping: attribution/revocation
+  granularity only.
+- POST /v1/keys/requests — judged in order: door exists → account
+  keys policy allows → template clamps scope (narrow only) → live
+  money-adjacent doors wait for a standing operator approval
+  (approval_required). Mint-class issues at once (or not_issued,
+  by name, when no minting master is staged); register-class
+  answers awaiting_registration + the recipe.
+- POST /v1/keys/register — the secure entry (web form:
+  https://coffer.pocketnova.app/keys-register). The one write that
+  carries a value; it is sealed in the same call.
+- GET /v1/keys/records, GET /v1/keys/records/:id — own records,
+  metadata only; another account's record answers 404.
+- POST /v1/keys/records/:id/deliver — re-assert the sealed value
+  into its bound destinations with read-back verification.
+- POST /v1/keys/records/:id/rotate | /revoke | /compromised |
+  /confirm-revoked — rotation issues a successor and retires the
+  predecessor (register class: the provider-side deletion is an
+  open obligation until confirmed). Revoking a child never
+  touches its master.
+- MCP: coffer_list_service_keys + coffer_get_service_key —
+  metadata only. No MCP register/deliver/rotate/revoke exists.
+- MIGRATION HONESTY: a master already sitting in a write-only
+  vault (the Jupiter key behind its connector) CANNOT be migrated
+  out. Coffer custody begins with a fresh registration of each
+  master through the secure entry above. Nothing promises
+  migration.
+
+## Models (bonus door)
+
+Your account key also calls AI models, OpenAI-shaped:
+POST /v1/models/chat/completions — GET /v1/models lists them. Metered
+against the same monthly allotment.

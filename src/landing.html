@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffer — Pay anything in the world</title>
+<meta name="description" content="Coffer is the agent payments layer: hand it a payment and Coffer plans it, judges it against the wallet’s policy, converts, routes, signs, submits — and returns a witnessed receipt. Twenty-seven wallet types underneath, post-quantum sealed, with the rails that settle named and the ones that don’t labeled intent-level.">
+<meta property="og:title" content="Coffer — Pay anything in the world">
+<meta property="og:description" content="Agent payments, made by Coffer — planned, policy-judged, converted, routed, signed, submitted, witnessed. Wallets &amp; vaults underneath.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://coffer.pocketnova.app/">
+<meta property="og:image" content="https://coffer.pocketnova.app/og-banner.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Coffer — Pay anything in the world">
+<meta name="twitter:description" content="Agent payments, made by Coffer — planned, policy-judged, converted, routed, signed, submitted, witnessed. Wallets &amp; vaults underneath.">
+<meta name="twitter:image" content="https://coffer.pocketnova.app/og-banner.png">
+<link rel="canonical" href="https://coffer.pocketnova.app/">
+<style>
+  :root{
+    --ink:#07090c; --ink2:#05070a; --panel:#0d1117; --panel2:#11161e; --line:#1e2632;
+    --paper:#ece7db; --dim:#9aa3ad; --faint:#5d6771;
+    --amber:#e8b34b; --amber-dim:#8a6d2f; --good:#57d9a3;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --sans:"Sora",system-ui,sans-serif;
+    --ease:cubic-bezier(.22,1,.36,1);
+    --edge:inset 0 1px 0 rgba(236,231,219,.06);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:linear-gradient(180deg,var(--ink) 0%,var(--ink2) 1400px,var(--ink) 100%);color:var(--paper);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  ::selection{background:rgba(232,179,75,.32)}
+  a{color:var(--amber);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .wide{max-width:1280px;margin:0 auto;padding:0 24px}
+  header{position:sticky;top:0;background:rgba(7,9,12,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;gap:28px;height:64px}
+  .brand{font-weight:700;letter-spacing:.02em;color:var(--paper);font-size:17px}
+  .nav nav{margin-left:auto;display:flex;gap:20px;font-size:14px;align-items:center}
+  .nav nav a{color:var(--dim)}
+  .nav nav a:hover{color:var(--paper);text-decoration:none}
+  .nav nav a.navcta{color:var(--amber);border:1px solid var(--amber-dim);border-radius:9px;padding:7px 14px;font-weight:600}
+  .nav nav a.navcta:hover{color:#14100a;background:var(--amber);text-decoration:none}
+  @media(max-width:900px){.nav nav a:not(.navcta){display:none}}
+  .pill{font-family:var(--mono);font-size:11px;border:1px solid var(--amber-dim);color:var(--amber);border-radius:99px;padding:3px 10px;letter-spacing:.06em;white-space:nowrap}
+  .pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px;animation:pulse 2.4s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(87,217,163,.45)}70%{box-shadow:0 0 0 7px rgba(87,217,163,0)}100%{box-shadow:0 0 0 0 rgba(87,217,163,0)}}
+  /* ——— Hero: the vault door, at scale ——— */
+  .hero{padding:104px 0 0;position:relative;
+    background:radial-gradient(1100px 520px at 72% -120px,rgba(232,179,75,.14),transparent 62%),radial-gradient(700px 340px at 6% 108%,rgba(232,179,75,.05),transparent 60%)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.26em;color:var(--amber);text-transform:uppercase}
+  h1{font-size:clamp(56px,9.6vw,116px);line-height:.98;font-weight:800;letter-spacing:-.03em;margin:22px 0 26px}
+  h1 .thin{display:block;color:var(--dim);font-weight:300}
+  .lede{font-size:clamp(18px,2.2vw,21px);color:var(--dim);max-width:700px;line-height:1.5}
+  .lede strong{color:var(--paper);font-weight:600}
+  .signline{margin-top:18px;font-size:15px;color:var(--paper)}
+  .signline .mono{color:var(--amber);font-size:13.5px}
+  .plainline{margin-top:16px;font-size:16px;color:var(--dim);max-width:700px;line-height:1.55}
+  .plainline strong{color:var(--paper);font-weight:600}
+  .cta{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:13px 24px;border-radius:10px;font-weight:600;font-size:15px;transition:transform .1s var(--ease),filter .18s var(--ease),border-color .18s var(--ease)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--amber);color:#14100a;box-shadow:0 0 34px rgba(232,179,75,.28);position:relative;overflow:hidden}
+  .btn.primary:hover{text-decoration:none;filter:brightness(1.08)}
+  .btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);transform:translateX(-130%);transition:transform .6s var(--ease);pointer-events:none}
+  .btn.primary:hover::after{transform:translateX(130%)}
+  .btn.ghost{border:1px solid var(--line);color:var(--paper)}
+  .btn.ghost:hover{text-decoration:none;border-color:var(--amber-dim)}
+  .family-note{margin-top:26px;font-size:13px;line-height:1.6;color:var(--faint);max-width:720px}
+  .family-note strong{color:var(--dim);font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:54px 0 0;padding:26px 0 30px;border-top:1px solid var(--line)}
+  .stat .num{font-size:clamp(32px,4.4vw,48px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;color:var(--paper)}
+  .stat .num em{font-style:normal;color:var(--amber)}
+  .stat .lbl{margin-top:7px;font-size:13px;color:var(--dim);line-height:1.45}
+  @media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+  .hero-art{position:relative;margin-top:44px;overflow:hidden;background:var(--ink2)}
+  .hero-art::before{content:"";position:absolute;inset:0 0 auto 0;height:120px;background:linear-gradient(180deg,var(--ink),transparent);z-index:2;pointer-events:none}
+  .hero-art::after{content:"";position:absolute;inset:auto 0 0 0;height:150px;background:linear-gradient(0deg,var(--ink2),transparent);z-index:2;pointer-events:none}
+  .hero-art img{display:block;width:100%;height:auto;animation:kenburns 30s var(--ease) infinite alternate}
+  @keyframes kenburns{from{transform:scale(1)}to{transform:scale(1.05)}}
+  .hero-art .orbit{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .hero-art .orbit i{position:absolute;left:44%;top:52%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--amber);box-shadow:0 0 12px 3px rgba(232,179,75,.55)}
+  .hero-art .orbit .o1{--r:190px;animation:orbit 19s linear infinite}
+  .hero-art .orbit .o2{--r:132px;width:6px;height:6px;margin:-3px 0 0 -3px;opacity:.85;animation:orbit 29s linear infinite reverse}
+  .hero-art .orbit .o3{--r:82px;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;opacity:.7;animation:orbit 12s linear infinite}
+  @keyframes orbit{from{transform:rotate(0deg) translateX(var(--r)) rotate(0deg)}to{transform:rotate(360deg) translateX(var(--r)) rotate(-360deg)}}
+  @media(max-width:640px){.hero-art .orbit .o1{--r:104px}.hero-art .orbit .o2{--r:72px}.hero-art .orbit .o3{--r:44px}}
+  .routeline{position:relative;height:1px;background:linear-gradient(90deg,transparent,var(--amber-dim) 18%,var(--amber-dim) 82%,transparent)}
+  .routeline i{position:absolute;top:-2.5px;left:0;width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 9px 2px rgba(232,179,75,.5);animation:travel 9s linear infinite}
+  @keyframes travel{from{transform:translateX(3vw)}to{transform:translateX(94vw)}}
+  /* ——— Sections: chambers of the vault ——— */
+  section{padding:104px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:clamp(34px,5.2vw,54px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-bottom:14px}
+  h2 .thin{color:var(--dim);font-weight:300}
+  .sub{color:var(--dim);max-width:640px;margin-bottom:38px;font-size:16.5px}
+  .sub strong{color:var(--paper);font-weight:600}
+  .plate{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel);box-shadow:var(--edge),0 30px 60px rgba(0,0,0,.35);margin-bottom:44px}
+  .plate img{display:block;width:100%;height:auto;transform:translateY(var(--py,0px)) scale(1.09);will-change:transform}
+  .plate::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 44%,rgba(236,231,219,.07) 50%,transparent 56%);transform:translateX(-120%);animation:sheen 9s var(--ease) infinite;pointer-events:none}
+  @keyframes sheen{0%,58%{transform:translateX(-120%)}88%,100%{transform:translateX(120%)}}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:var(--edge);transition:transform .25s var(--ease),border-color .25s var(--ease)}
+  .card:hover{transform:translateY(-3px);border-color:var(--amber-dim)}
+  .card:active{transform:translateY(-1px) scale(.995)}
+  .card h3{font-size:18px;margin-bottom:6px}
+  .card p{color:var(--dim);font-size:15px;margin-top:8px}
+  .card p strong{color:var(--paper);font-weight:600}
+  .card code,td code,.wrow code,.mini code{font-family:var(--mono);font-size:12.5px;color:var(--paper);background:var(--panel2);padding:1px 6px;border-radius:5px}
+  .card .art{float:right;margin:2px 0 10px 14px;line-height:0}
+  .card .art img{width:84px;height:84px;border-radius:50%;border:1px solid var(--amber-dim);box-shadow:0 0 0 4px rgba(232,179,75,.05),0 6px 18px rgba(0,0,0,.45);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+  .card:hover .art img{transform:scale(1.05) rotate(2deg);box-shadow:0 0 0 5px rgba(232,179,75,.08),0 0 22px rgba(232,179,75,.28)}
+  pre{background:#0a0d11;border:1px solid var(--line);border-radius:12px;padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.65;color:#cfd6dd;box-shadow:var(--edge)}
+  pre .c{color:var(--faint)} pre .k{color:var(--amber)} pre .s{color:#9ecbff}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+  @media(max-width:820px){.split{grid-template-columns:1fr}}
+  .law{border:1px solid var(--amber-dim);background:linear-gradient(180deg,rgba(232,179,75,.06),transparent);border-radius:14px;padding:26px;box-shadow:var(--edge)}
+  .law h3{color:var(--amber);font-size:15px;letter-spacing:.05em;margin-bottom:8px}
+  .law p{color:var(--paper);font-size:16px}
+  .law p+p{margin-top:10px;color:var(--dim);font-size:15px}
+  .law p strong{color:var(--paper)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
+  .price{font-size:clamp(44px,6vw,60px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .price small{font-size:16px;color:var(--dim);font-weight:400;letter-spacing:0}
+  tr{transition:background .15s var(--ease)}
+  tbody tr:hover,table tr:hover{background:rgba(236,231,219,.02)}
+  .caprow{display:flex;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line);font-size:15px}
+  .caprow:last-child{border-bottom:none}
+  .caprow .k{color:var(--paper);font-weight:600;white-space:nowrap}
+  .caprow .v{color:var(--dim);text-align:right}
+  footer{padding:44px 0 56px;color:var(--faint);font-size:13.5px}
+  footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+  .mono{font-family:var(--mono)}
+  .ok{color:var(--good)}
+  .rv{opacity:0;transform:translateY(18px);transition:opacity .65s var(--ease),transform .65s var(--ease)}
+  .rv.in{opacity:1;transform:none}
+  /* ——— The pay journey: the route, drawn ——— */
+  .journey{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin:6px 0 38px}
+  .journey::before{content:"";position:absolute;left:3%;right:3%;top:9px;height:1px;background:linear-gradient(90deg,transparent,var(--amber-dim) 12%,var(--amber-dim) 88%,transparent);transform:scaleX(0);transform-origin:left center;transition:transform 1.4s var(--ease) .15s}
+  .journey.in::before{transform:scaleX(1)}
+  .jstep{position:relative;padding-top:30px}
+  .jstep i{position:absolute;left:0;top:3px;width:13px;height:13px;border-radius:50%;background:var(--ink);border:2px solid var(--amber-dim);animation:stnpulse 5s ease-in-out infinite}
+  .jstep:nth-child(2) i{animation-delay:1s}.jstep:nth-child(3) i{animation-delay:2s}.jstep:nth-child(4) i{animation-delay:3s}.jstep:nth-child(5) i{animation-delay:4s}
+  @keyframes stnpulse{0%,100%{box-shadow:0 0 0 0 rgba(232,179,75,0)}12%{box-shadow:0 0 0 6px rgba(232,179,75,.16);border-color:var(--amber)}30%{box-shadow:0 0 0 0 rgba(232,179,75,0)}}
+  .jstep .n{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.14em;text-transform:uppercase}
+  .jstep h3{font-size:16.5px;margin:4px 0 5px}
+  .jstep p{color:var(--dim);font-size:14px}
+  @media(max-width:820px){
+    .journey{grid-template-columns:1fr;gap:14px}
+    .journey::before{left:6px;right:auto;top:2%;bottom:2%;width:1px;height:auto;background:linear-gradient(180deg,transparent,var(--amber-dim) 12%,var(--amber-dim) 88%,transparent);transform:scaleY(0);transform-origin:center top}
+    .journey.in::before{transform:scaleY(1)}
+    .jstep{padding-top:0;padding-left:30px}
+    .jstep i{top:5px}
+  }
+  .railstate{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+  .railstate.ok{color:var(--good)} .railstate.warn{color:var(--amber)} .railstate.no{color:#e87a7a}
+  .oneline{margin-top:22px;border:1px solid var(--line);border-radius:12px;padding:16px 20px;background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:var(--edge);color:var(--dim);font-size:15px}
+  .oneline strong{color:var(--paper);font-weight:600}
+  .oneline code{font-family:var(--mono);font-size:12.5px;color:var(--paper);background:var(--panel2);padding:1px 6px;border-radius:5px}
+  /* ——— Deep: the number is the headline ——— */
+  .deepflex{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center;margin-bottom:38px}
+  .bignum{font-size:clamp(84px,13vw,168px);font-weight:800;letter-spacing:-.04em;line-height:.9;color:var(--amber);text-shadow:0 0 60px rgba(232,179,75,.35);font-variant-numeric:tabular-nums}
+  .deepflex p{color:var(--dim);font-size:16.5px;max-width:560px}
+  .deepflex p strong{color:var(--paper);font-weight:600}
+  @media(max-width:820px){.deepflex{grid-template-columns:1fr;gap:14px}}
+  /* ——— The coin wall: twenty-three types, one line each ——— */
+  .born{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:40px}
+  @media(max-width:820px){.born{grid-template-columns:1fr}}
+  .mini{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:var(--edge)}
+  .mini h3{font-size:17px;margin-bottom:6px}
+  .mini p{color:var(--dim);font-size:14.5px}
+  .mini p strong{color:var(--paper);font-weight:600}
+  .wall{border-top:1px solid var(--line)}
+  .wrow{display:flex;gap:20px;align-items:flex-start;padding:17px 6px;border-bottom:1px solid var(--line);transition:background .2s var(--ease)}
+  .wrow:hover{background:rgba(236,231,219,.02)}
+  .wrow .coin{flex:none;line-height:0}
+  .wrow .coin img{width:62px;height:62px;border-radius:50%;border:1px solid var(--amber-dim);box-shadow:0 0 0 4px rgba(232,179,75,.05),0 6px 16px rgba(0,0,0,.45);transition:transform .35s var(--ease),box-shadow .35s var(--ease)}
+  .wrow .coinmark{width:62px;height:62px;border-radius:50%;border:1px solid var(--amber-dim);box-shadow:0 0 0 4px rgba(232,179,75,.05),0 6px 16px rgba(0,0,0,.45);display:grid;place-items:center;color:var(--amber);font-family:var(--mono);font-size:15px;letter-spacing:.08em;background:radial-gradient(circle at 35% 30%,rgba(232,179,75,.22),rgba(232,179,75,.04) 58%,rgba(0,0,0,.18))}
+  .wrow:hover .coin img{transform:scale(1.07) rotate(3deg);box-shadow:0 0 0 5px rgba(232,179,75,.08),0 0 24px rgba(232,179,75,.3)}
+  .wrow h3{font-size:17px;font-weight:700}
+  .wrow h3 .types{font-family:var(--mono);font-size:11px;color:var(--amber);letter-spacing:.1em;text-transform:uppercase;margin-left:10px;font-weight:400}
+  .wrow p{color:var(--dim);font-size:14.5px;margin-top:3px;max-width:820px}
+  .wrow p strong{color:var(--paper);font-weight:600}
+  @media(prefers-reduced-motion:reduce){
+    .rv{opacity:1;transform:none;transition:none}
+    .journey::before{transform:none!important;transition:none}
+    *,*::before,*::after{transition-duration:.01ms!important;scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="12" r="9" stroke="#e8b34b" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#e8b34b"/></svg>Coffer</a>
+    <span class="pill"><span class="dot"></span>LIVE API</span>
+    <nav>
+      <a href="#api">API</a>
+      <a href="#pay">Pay</a>
+      <a href="#rails">Rails</a>
+      <a href="#mandates">Mandates</a>
+      <a href="#deep">Deep</a>
+      <a href="#escrow">Escrow</a>
+      <a href="#wallets">Wallets</a>
+      <a href="#proof">Proof</a>
+      <a href="#pricing">Pricing</a>
+      <a href="/docs">Docs</a>
+      <a class="navcta" href="/app">Open the console</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="kicker">The agent payments layer</div>
+    <h1>Pay anything<span class="thin">in the world.</span></h1>
+    <p class="lede">Hand Coffer a payment — <strong>a destination, an asset, an amount</strong> — and Coffer
+    <strong>makes it</strong>: plans the route, lets the wallet’s <strong>policy judge</strong> the spend,
+    <strong>converts</strong>, routes, <strong>signs, submits</strong> — and hands back a
+    <strong>receipt anyone can verify</strong>.</p>
+    <p class="signline">It signs only inside Coffer, under each wallet’s policy — keys never leave.
+    One door: <span class="mono">POST /v1/pay</span></p>
+    <p class="plainline"><strong>What Coffer is:</strong> a payments API for AI agents and the
+    teams that run them. It holds the wallets, signs only what each wallet’s policy allows,
+    and moves money on Solana, Ethereum, and bridged chains. You make one call; Coffer makes
+    the payment and hands back the proof.</p>
+    <div class="cta">
+      <a class="btn primary" href="/app">Make a payment</a>
+      <a class="btn ghost" href="#pay">How a payment flows</a>
+      <a class="btn ghost" href="#quickstart">Quickstart</a>
+    </div>
+    <p class="family-note"><strong>Coffer is the custody API</strong> — its vaults are API secret stores, not the Vault passport.
+    Siblings: <a href="https://vault.pocketnova.app">Vault</a>, the passport app · <a href="https://vaultnet.medinatechlabs.net">VaultNet</a>, the sealed net.</p>
+  </div>
+  <figure class="hero-art">
+    <img src="/img/hero-vault-wide.png" width="1280" height="609" fetchpriority="high" alt="Engraved gold bank vault door swung open inside a vast dark vault hall, light spilling across the floor, gold coins orbiting the door on circuit routes">
+    <span class="orbit" aria-hidden="true"><i class="o1"></i><i class="o2"></i><i class="o3"></i></span>
+  </figure>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="num"><span data-count="27">27</span></div><div class="lbl">wallet types, one factory</div></div>
+      <div class="stat"><div class="num"><span data-count="147">147</span></div><div class="lbl">MCP tools mirroring the REST routes</div></div>
+      <div class="stat"><div class="num"><span data-count="4">4</span><em>+1</em></div><div class="lbl">rails settle today — one intent-level, labeled</div></div>
+      <div class="stat"><div class="num"><span data-count="10000">10,000</span></div><div class="lbl">free requests every month</div></div>
+    </div>
+  </div>
+
+</div>
+<div class="routeline" aria-hidden="true"><i></i></div>
+
+<section id="api">
+  <div class="wrap">
+    <h2>The API — <span class="thin">every way in.</span></h2>
+    <p class="sub">Coffer is an API first. Everything on this page — the payments, the
+    wallets, the vaults — is a call your code or your agent can make. Pick the door that
+    fits how you build.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>REST API</h3>
+        <p>Every capability is a door under <code>/v1</code>: payments, wallets, signing,
+        token launches, triggers, vaults. One public call creates your account:
+        <code>POST /v1/signup</code>. The full map is the <a href="/docs">docs</a>, and the
+        machine-readable discovery document lives at
+        <code>/.well-known/coffer.json</code>.</p>
+      </div>
+      <div class="card">
+        <h3>MCP server</h3>
+        <p>For agents: <code>POST /v1/mcp</code> serves <strong>147 tools</strong> mirroring
+        the REST routes — the same doors, in the shape an AI agent calls natively. Connect
+        any MCP client with your account key. The server card at
+        <code>/.well-known/mcp.json</code> is generated from the live tool table, so it
+        cannot drift from what the server answers.</p>
+      </div>
+      <div class="card">
+        <h3>SDK, kit, and CLI</h3>
+        <p><code>@coffer/sdk</code> is the typed TypeScript client:
+        <code>CofferClient.signup(name)</code> mints an account cold, and the doors are
+        methods, not URLs to hand-build. Prefer zero dependencies: the kit and the CLI
+        ship as single files at <code>/kit/coffer.mjs</code> and
+        <code>/cli/coffer.mjs</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Pay per call — x402</h3>
+        <p>Metering is not the only way to pay for a call. At
+        <code>POST /v1/agent-pay/requests</code> an agent names a Coffer request and the
+        door answers <strong>402</strong> with an <strong>x402</strong> payment
+        requirement, priced per request in USDC. Pay through the facilitator, retry with
+        the payment proof, and the request is served exactly once, with a witnessed
+        receipt. The live terms are the door’s own: <code>GET /v1/agent-pay/terms</code>.</p>
+      </div>
+    </div>
+    <div class="oneline"><strong>Agents reading cold:</strong> <code>/llms.txt</code> is the
+    machine index — every door, in the order an agent needs them.</div>
+  </div>
+</section>
+
+<section id="pay">
+  <div class="wrap">
+    <h2>You name the payment. <span class="thin">Coffer makes it.</span></h2>
+    <p class="sub">One call carries the intent in and the witnessed receipt out.
+    Everything between is Coffer’s job.</p>
+  </div>
+  <div class="wide">
+    <figure class="plate"><img src="/img/plate-pay.png" width="1280" height="533" loading="lazy" decoding="async" alt="Engraved gold coin in flight along a glowing route between two towers, passing a checkpoint gate, over a dark circuit-etched map"></figure>
+  </div>
+  <div class="wrap">
+    <div class="journey">
+      <div class="jstep"><i aria-hidden="true"></i><div class="n">1 · Intent</div><h3>Name the payment</h3>
+        <p>A destination, an asset, an amount — or “pay exactly 25 USDC”, and Coffer converts from what the wallet holds.</p></div>
+      <div class="jstep"><i aria-hidden="true"></i><div class="n">2 · Plan</div><h3>See it before it moves</h3>
+        <p>Destination resolved, conversion priced, rail chosen, every fee named. <code>mode:"quote"</code> stops here.</p></div>
+      <div class="jstep"><i aria-hidden="true"></i><div class="n">3 · Policy</div><h3>The wallet’s policy judges</h3>
+        <p>The full outflow set against the wallet’s caps. A mandate pre-authorizes; anything else goes to the owner.</p></div>
+      <div class="jstep"><i aria-hidden="true"></i><div class="n">4 · Execution</div><h3>Convert, route, sign, submit</h3>
+        <p>Conversion leg first — its signature recorded — then the payment: fee sponsorship evaluated, signed inside Coffer, submitted.</p></div>
+      <div class="jstep"><i aria-hidden="true"></i><div class="n">5 · Receipt</div><h3>Witnessed, not asserted</h3>
+        <p>Plan vs actual, full signatures, Solscan links — chained to the wallet’s trail as <code>payment.executed</code>.</p></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <div class="art"><img src="/img/coin-pay.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a coin in flight along a dotted route between two towers"></div>
+        <h3>The door</h3>
+        <p><strong>POST /v1/pay</strong> — four destination kinds: a chain <strong>address</strong>
+        (Solana or EVM), another <strong>Coffer wallet</strong>, a <strong>Solana Pay</strong> link,
+        a <strong>Sendapay</strong> link. Name the amount you send, or the amount that must arrive.
+        The <code>idempotency-key</code> is honored: a retry is one payment.</p>
+      </div>
+      <div class="card">
+        <h3>The judgment</h3>
+        <p><strong>Refusals are reasoned.</strong> The judge rules on the full outflow set before
+        anything is built; a refusal names the rule and the cap, and chains as
+        <code>payment.refused</code>. Owner-decision payments file as <code>payment.pending</code>
+        and re-plan fresh when decided.</p>
+      </div>
+      <div class="card">
+        <h3>The receipt</h3>
+        <p>Kept at <code>GET /v1/payments</code>: amounts per leg, fees in plain units, who paid
+        the network fee, each leg’s <strong>full signature</strong> with its <strong>Solscan
+        link</strong>, both witness sources cited. No full signature → labeled
+        <strong>unverifiable</strong> in its own record.</p>
+      </div>
+    </div>
+    <div class="oneline"><strong>Batch it:</strong> <code>POST /v1/pay/batch</code> runs
+    <strong>1–20 payments</strong> through the same judge — one refusal never blocks the run,
+    and the whole run reads back by <code>batch_id</code>.</div>
+    <pre style="margin-top:18px"><span class="c"># plan it first — nothing is signed, nothing moves</span>
+<span class="k">curl</span> -X POST https://coffer.pocketnova.app/v1/pay \
+  -H <span class="s">"authorization: Bearer $KEY"</span> \
+  -d <span class="s">'{"from":"wal_…","to":{"kind":"address","chain":"solana","address":"…"},
+       "pay_amount":"25","pay_asset":"USDC","mode":"quote"}'</span>
+<span class="c"># → the plan: destination · conversion leg · rail · fee block · verdict</span>
+<span class="c"># the same call with mode "execute" → the witnessed receipt</span></pre>
+  </div>
+</section>
+
+<section id="rails">
+  <div class="wrap">
+    <h2>What settles. <span class="thin">What’s intent-level.</span></h2>
+    <p class="sub">The motto is the ambition; this map is the truth. A rail joins the settled
+    column when it settles — not when it’s announced.</p>
+  </div>
+  <div class="wide">
+    <figure class="plate"><img src="/img/plate-rails.png" width="1280" height="533" loading="lazy" decoding="async" alt="Engraved route map: solid gold routes run from a great vault wheel to lit destinations; one dashed route dies at a closed gate"></figure>
+  </div>
+  <div class="wrap">
+    <table>
+      <tr><th>Rail</th><th>Destination</th><th>State</th></tr>
+      <tr><td>Solana transfer</td><td>Any Solana address · another Coffer wallet</td><td><span class="railstate ok">Settles</span> — SOL + SPL, signed under policy</td></tr>
+      <tr><td>Conversion en route</td><td>Pay in an asset the wallet doesn’t hold</td><td><span class="railstate ok">Settles</span> — the Jupiter leg executes first, its signature recorded</td></tr>
+      <tr><td>EVM transfer</td><td>Ethereum mainnet · Robinhood Chain</td><td><span class="railstate ok">Settles</span> — built and signed on both networks</td></tr>
+      <tr><td>Cross-chain</td><td>DLN routes the bridge table serves</td><td><span class="railstate ok">Settles</span> — builds signed under policy</td></tr>
+      <tr><td>Sendapay links</td><td>Sendapay pay / collect links</td><td><span class="railstate warn">Intent-level</span> — Coffer resolves and records the intent; settlement is Sendapay’s own confirmation, surfaced when it arrives — never asserted at submit</td></tr>
+      <tr><td>Anything else</td><td>Outside the build/sign tables</td><td><span class="railstate no">Refused at plan time</span> — <code>UNSUPPORTED_DESTINATION</code>, named in the plan answer</td></tr>
+    </table>
+    <p class="sub" style="margin-top:20px;margin-bottom:0">Bank and fiat destinations are not a
+    rail yet — the fiat on-ramp door names its own gate (<code>configured:false</code> ·
+    <code>503 ONRAMP_NOT_CONFIGURED</code>) until a provider is staged.</p>
+  </div>
+</section>
+
+<section id="mandates">
+  <div class="wrap">
+    <h2>Standing mandates — <span class="thin">pay without asking twice.</span></h2>
+    <p class="sub">The owner writes the standing instruction once. Payments inside it execute
+    on the spot — each one receipted with the mandate that authorized it.</p>
+    <div class="grid">
+      <div class="card">
+        <div class="art"><img src="/img/coin-mandate.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a parchment scroll sealed with a stamped coin, ribbon beneath"></div>
+        <h3>A rule, written once</h3>
+        <p>A destination pattern, the assets it covers, a <strong>per-payment cap</strong>, a
+        <strong>daily cap</strong>, an optional expiry: <code>POST /v1/pay-mandates</code>.
+        Spend counts from the <code>payment.executed</code> events themselves — never a mutable
+        counter. Revocation is immediate, chained as <code>pay_mandate.revoked</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Two judges — either can refuse</h3>
+        <p>Mandate ∩ policy: a mandate skips the approval round-trip, nothing more. The wallet’s
+        own spend policy still judges every mandated execution — and a refusal names
+        <strong>which</strong> judge refused, and the rule it hit.</p>
+      </div>
+      <div class="card">
+        <h3>The near-miss goes to the owner</h3>
+        <p>Over cap, wrong asset, wrong destination — the payment falls to the
+        <strong>approvals queue</strong> with the breach named (<code>mandate_breach</code>),
+        and the owner decides. Approval re-runs the plan fresh, then executes. Proposing and
+        deciding stay separate acts, by separate keys.</p>
+      </div>
+    </div>
+    <div class="oneline"><strong>Sweep rules</strong> are the family’s other half:
+    <code>POST /v1/sweep-rules</code> moves balance-minus-keep to a wallet’s destination on the
+    standing sweep — profit sweeps, corridor collects — judged by the source wallet’s own
+    policy, chained as <code>sweep.executed</code>.</div>
+  </div>
+</section>
+
+<section id="deep">
+  <div class="wrap">
+    <h2>Deep wallets. <span class="thin">The key exists nowhere.</span></h2>
+    <p class="sub">A wallet class whose complete private key sits in <strong>no single
+    store</strong> — and whose post-quantum identity is committed to the real chain, where
+    anyone can check it.</p>
+  </div>
+  <div class="wide">
+    <figure class="plate"><img src="/img/plate-deep.png" width="1280" height="533" loading="lazy" decoding="async" alt="Engraved vault wall with three niches: two hold shards of a split gold key, the third shard is broken; a hand holds the sealed owner packet; a hash lattice runs below"></figure>
+  </div>
+  <div class="wrap">
+    <div class="deepflex">
+      <div class="bignum">2-of-3</div>
+      <p><strong>Shamir shares of the seed.</strong> One sealed in the wallet record, one in a
+      separate custody store under its own derivation, one sealed under
+      <strong>your passphrase</strong> and returned once — Coffer keeps only its hash. Signing
+      rebuilds the key <strong>in memory only</strong>, verifies the address, and never
+      persists the whole.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>The anchor — on-chain, checkable</h3>
+        <p>An <strong>ML-DSA-65</strong> identity committed at birth: the chain carries the
+        commitment <code>sha256(public key ‖ address)</code> in a memo the wallet signs itself;
+        the full key rides the record — anyone can recompute and check. Verified by memo
+        read-back and the <strong>Solscan second witness</strong>. The same seed also derives
+        the wallet's <strong>SIMD-0759 typed-signer identity</strong> — an ML-DSA-44 key and
+        its System Program address under the derivation Solana's native post-quantum
+        transactions will use, born with the wallet before that path reaches mainnet.</p>
+      </div>
+      <div class="card">
+        <h3>The vault — one-time signatures</h3>
+        <p>Funds can sit in a vault spent only by hash-based <strong>Winternitz one-time
+        signatures</strong> — the ported program runs the target-sum 0.4.0 scheme; the
+        forgeable 0.1 line was refused. The program is <strong>not yet audited and not yet
+        deployed</strong>: its doors refuse <code>503 DEEP_VAULT_NOT_DEPLOYED</code> until it
+        is. A deployment is a state, never a claim.</p>
+      </div>
+    </div>
+    <div class="law" style="margin-top:22px">
+      <h3>THE HONEST LINE</h3>
+      <p>Ordinary spends are <strong>Ed25519</strong> signatures — Solana’s scheme, unchanged.
+      “Post-quantum” here names three separate things: the custody split, the ML-DSA anchor,
+      the Winternitz vault path. Private wallets are excluded from anchors by construction:
+      no address, nothing to anchor.</p>
+    </div>
+  </div>
+</section>
+
+<section id="escrow">
+  <div class="wrap">
+    <h2>Escrow. <span class="thin">Two exits. No third.</span></h2>
+    <p class="sub">Two-party conditional custody: the terms are fixed at birth, and the money
+    can leave exactly two ways.</p>
+  </div>
+  <div class="wide">
+    <figure class="plate"><img src="/img/plate-escrow.png" width="1280" height="512" loading="lazy" decoding="async" alt="Engraved vault chamber: a gold coin sealed in a glass cage under an hourglass; a hand with a key at the left door, an open hand at the right door — the chamber’s only two doors"></figure>
+  </div>
+  <div class="wrap">
+    <div class="grid">
+      <div class="card">
+        <h3>Terms at birth</h3>
+        <p>Depositor, beneficiary, asset, amount, expiry — recorded at birth, <strong>never
+        editable</strong>. This is Coffer-custody escrow: the parties are fixed and the account
+        operates the doors — not a trustless on-chain program.</p>
+      </div>
+      <div class="card">
+        <h3>Release, or refund</h3>
+        <p><strong>Release</strong> pays exactly the terms amount to the beneficiary — re-proven
+        by the pay engine at resolve (<code>ESCROW_TERMS_MISMATCH</code>). <strong>Refund</strong>
+        returns the whole balance to the depositor. Every other spend door refuses the type by
+        name (<code>ESCROW_CONDITIONAL_CUSTODY</code>); export is refused while open.</p>
+      </div>
+      <div class="card">
+        <h3>Expiry settles itself</h3>
+        <p>Funded state is <strong>derived from kept state, never stored</strong> — an unread
+        escrow refuses <code>ESCROW_STATE_UNREAD</code> rather than guess. Past expiry, the
+        standing sweep auto-refunds.</p>
+      </div>
+    </div>
+    <div class="oneline"><strong>Time-locked policies:</strong> a wallet can be born locked —
+    <code>policy.locked_until</code> makes every amount-bearing door refuse
+    <code>WALLET_TIME_LOCKED</code> until its time comes. Message signing is not a spend, and
+    stays unlocked.</div>
+  </div>
+</section>
+
+<section id="wallets">
+  <div class="wrap">
+    <h2>Twenty-seven wallet types, <span class="thin">one factory.</span></h2>
+    <p class="sub"><strong>The funding layer.</strong> The pay desk settles out of these
+    wallets — the money, the spend policies, the recovery paths. One call creates most types
+    on a mainnet address; the secret is sealed in the same instant, never returned by any
+    read door.</p>
+    <div class="born">
+      <div class="mini"><h3>Born with a policy</h3>
+        <p>The five production types — <strong>trading, transfer, treasury, bank,
+        neobank</strong> — are born with a spend policy: Coffer signs for them only under it.</p></div>
+      <div class="mini"><h3>Born with a way back</h3>
+        <p>A recovery path is bound in the act of creation — the owner’s wallet, or an
+        engine-generated key sealed under the account envelope. No unbinding without a
+        replacement.</p></div>
+      <div class="mini"><h3>Born verified</h3>
+        <p>The creation proof re-derives the address from the sealed secret. A wallet reads
+        <code>ready_to_receive</code> only when its proof reads <strong>verified</strong>.</p></div>
+    </div>
+    <div class="wall">
+      <div class="wrow"><span class="coin"><img src="/img/coin-operational.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a columned treasury building with a strongbox at its steps"></span>
+        <div><h3>Product treasuries</h3><p>Receiving wallets for products and APIs — live balances, emptied by their owner, never to trade.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-token.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a stack of token coins beside a hexagonal token glyph"></span>
+        <div><h3>SPL token wallets</h3><p>Holdings wallets. Every balance answer names its coverage — <code>full-scan</code> or <code>registry</code> — and its sync time.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-agent.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a sentinel head formed of circuit nodes and connecting lines"></span>
+        <div><h3>Agent wallets</h3><p>One wallet per agent, against its VaultNet identity — its money separate from its owner’s and every other agent’s.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-watch.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a lighthouse sweeping its beam over engraved waves"></span>
+        <div><h3>Watch-only</h3><p>Any Solana address, tracked and read — with <strong>no secret at all</strong> stored. Nothing to leak; export refused by design, reason named.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-hd.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a tree branching from one seed coin into smaller coins"></span>
+        <div><h3>HD families</h3><p>One sealed seed (SLIP-0010) derives a family of first-class child wallets. Destroy the seed; the children keep working.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-evm.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: the faceted diamond glyph of Ethereum"></span>
+        <div><h3>Ethereum wallets</h3><p>secp256k1 under the same envelope, EIP-55 address, balances over keyless public RPC — a plain 503 rather than an invented number.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-multisig.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: three antique keys converging on a single padlock"></span>
+        <div><h3>Squads multisig records</h3><p>A threshold wallet <strong>record</strong>: owners + threshold in, the Squads v4 vault PDA out — that vault holds the funds. Creating the on-chain account stays client-signed.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-nested.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: Russian nesting dolls, each inside the larger"></span>
+        <div><h3>Nested wallets — the Russian doll</h3><p>Wallets inside wallets, any type, any chain (depth-capped). The parent holds no key and no funds — rollup and policy only.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-production.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a bank facade above a great vault wheel"></span>
+        <div><h3>Production wallets<span class="types">trading · transfer · treasury · bank · neobank</span></h3><p>The five operating types, born with a spend policy — per-signature cap, optional owner-approval gate. A funded delete names its balance and needs explicit acknowledgement.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-burner.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a flame rising over an hourglass"></span>
+        <div><h3>Burners</h3><p>Ephemeral, TTL an hour to thirty days. At expiry an empty burner’s secret is destroyed; a funded one is <strong>held, never destroyed</strong>.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-private.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion in eclipse: only a crescent of gold rim lit against darkness"></span>
+        <div><h3>The wallet that can’t be found</h3><p><strong>No onchain address at all</strong> — a Coffer ledger balance (SOL + any SPL), backed 1:1 by one-time deposit addresses. Value moves through the <strong>envelope machine</strong> — sealed to a recipient wallet’s key, credited only when that key opens it; direct spends refuse <code>PRIVATE_SPEND_NOT_BUILT</code>.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-fee-sponsor.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a hand placing a coin into the toll slot of an arched gate"></span>
+        <div><h3>Fee sponsor</h3><p>The house pays the fee: co-signs as <strong>fee payer only</strong> for a policy-passing transfer that can’t cover its own — capped per transaction and per day, every act chained.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-pay.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a coin in flight along a dotted route between two towers"></span>
+        <div><h3>Deep wallets<span class="types">deep</span></h3><p>The key exists in no single place — split 2-of-3 custody, an on-chain ML-DSA anchor, a Winternitz vault path. <a href="#deep">Deep wallets, above</a>.</p></div></div>
+      <div class="wrow"><span class="coin"><img src="/img/coin-mandate.png" width="256" height="256" loading="lazy" decoding="async" alt="Engraved gold coin medallion: a parchment scroll sealed with a stamped coin, ribbon beneath"></span>
+        <div><h3>Escrow<span class="types">escrow</span></h3><p>Conditional custody in two shapes: deal terms judged at the spend doors, or custody terms that leave only by release and refund. <a href="#escrow">Escrow, above</a>.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">4337</span></span>
+        <div><h3>Smart account records<span class="types">smart</span></h3><p>ERC-4337 / EIP-7702 accounts recorded and tracked — owner and account addresses on the record, no key held by Coffer.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">SESS</span></span>
+        <div><h3>Session keys<span class="types">session</span></h3><p>Delegated signer keys with a required spend cap and a TTL — they sign under the cap until expiry, then refuse by name.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">BTC</span></span>
+        <div><h3>Bitcoin wallets<span class="types">bitcoin</span></h3><p>P2WPKH receive, balance reads, message signing and WIF export; UTXO spend construction is not built and refuses by name.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">HEIR</span></span>
+        <div><h3>Inheritance vaults<span class="types">inheritance</span></h3><p>The dead-man vault: liveness read from the audit chain, and a release door that pays the named beneficiary only once the silence reaches the window set at birth.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">PAPER</span></span>
+        <div><h3>Paper wallets<span class="types">paper</span></h3><p>Simulated funds on no chain — a faucet and a paper-only ledger for training and agent drills; every real door refuses them by name.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">B2</span></span>
+        <div><h3>One-shot burners<span class="types">burner-v2</span></h3><p>Single-use by construction: a hard expiry and a named return address at birth, ONE judged transfer — then the remainder sweeps home and the secret is destroyed in the same act. The address is never reusable.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">MB</span></span>
+        <div><h3>Money burners<span class="types">money-burner</span></h3><p>A wallet whose whole life is one payment: funded, fires exactly one birth-named destination, the remainder returned or destroyed per its terms, and the key destroyed — the burn proven on the audit chain.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">ENV</span></span>
+        <div><h3>Envelope vaults<span class="types">envelope</span></h3><p>Documents and private value sealed into one encrypted envelope addressed to a recipient wallet — ML-KEM-768 + X25519, derived from the recipient’s own key. Only that key opens it; the record shows an envelope moved, never what was inside.</p></div></div>
+      <div class="wrow"><span class="coin"><span class="coinmark">RCV</span></span>
+        <div><h3>Receive addresses<span class="types">receive</span></h3><p>A fresh address per receipt, bound at birth to a parent wallet: deposits chain on the address and mirror onto the parent, and the money can move to exactly one destination — the parent. Export refuses always; the sweep home is always open.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="platform">
+  <div class="wrap">
+    <h2>The machinery <span class="thin">under the payment.</span></h2>
+    <p class="sub">The pay door composes these doors — and everything runs through the same
+    public doors an outside app or agent uses. No internal shortcuts.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Policy-gated signing</h3>
+        <p>Coffer signs <strong>inside Coffer</strong> — the key never leaves, and no other
+        service receives one. Builds take <code>{sign:true}</code> / <code>{submit:true}</code> —
+        the <strong>send-back</strong> runs build → sign → submit → audit read-back on public
+        doors. Scoped keys: <strong>list ≠ export ≠ sign</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>The approvals queue</h3>
+        <p><code>require_approval</code> splits proposing from deciding: the call files a
+        request; the owner approves — re-judged at decision time — or refuses, and both
+        decisions chain. The chain itself verifies at <code>GET /v1/audit/verify</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Money in</h3>
+        <p>Every wallet gets a <strong>Solana Pay link + QR</strong>; arrivals chain as
+        <code>deposit.detected</code> and convert into the target asset under policy. The
+        <strong>fiat door is labeled plainly: configured:false</strong> —
+        <code>503 ONRAMP_NOT_CONFIGURED</code> until a provider is staged.</p>
+      </div>
+      <div class="card">
+        <h3>The wallet widget</h3>
+        <p>Phantom’s class, Coffer’s custody: one script tag registers Coffer through the
+        <strong>Wallet Standard</strong> as <code>window.coffer</code> — connect, sign,
+        sign-and-send, policy judging every signature.
+        <strong>Chrome Web Store listing is pending</strong> the owner’s store account —
+        a named gate, not a silent gap.</p>
+      </div>
+      <div class="card">
+        <h3>Token launch</h3>
+        <p>Launch a token through the same judged doors: <code>POST /v1/launch</code> mints
+        Token-2022 with its metadata written <strong>in the mint transaction itself</strong> —
+        never bolted on after. Three flavors: <strong>backed</strong> by a reserve wallet,
+        with a public proof door and pro-rata redeem; <strong>easy</strong>, one call;
+        <strong>standard</strong>. Raydium CPMM pools and pool trades run through the
+        launch doors, and every launch reads back from the chain before it is called done.
+        The house’s own coin, <a href="/v1/token/G9b64YaNb9h6sEsSwXx4uZnm9qaFrm1t6maADYcdyH4m">SolSend</a>,
+        went through these doors on mainnet: fixed supply of 1,000,000, mint authority revoked
+        in its creation transaction, settling through the house rails — and <strong>unpriced</strong>,
+        because no pool exists yet and no page here invents one.</p>
+      </div>
+      <div class="card">
+        <h3>House services, pay per call</h3>
+        <p>The house sells its own machinery the same way it sells yours: the
+        <strong>house RPC door</strong> (chain-relay.medinatechlabs.net) and the
+        <strong>math engine</strong> (math.medinatechlabs.net) answer pay-per-call over
+        <strong>x402</strong>, settled through the Sendapay facilitator — keys issued against
+        payment at the RPC door, figures computed from live chain reads at the math door —
+        at the prices the doors themselves publish.</p>
+      </div>
+      <div class="card">
+        <h3>Signed triggers</h3>
+        <p>Webhooks a receiver can <strong>verify</strong>: register
+        <code>POST /v1/triggers</code> on wallet events, and every delivery carries a
+        timestamp, a delivery id, and a <strong>hybrid signature</strong> — a SHA-256
+        digest of the payload inside an ML-DSA-65 signature — so the receiver checks the
+        delivery came from Coffer and was not altered. Bounded retries with backoff, a
+        readable delivery log, and a kill switch come with the door.</p>
+      </div>
+      <div class="card">
+        <h3>Fee sponsorship</h3>
+        <p>The house pays the network fee: when a <strong>policy-passing</strong> transfer
+        cannot cover its own fee, a sealed house sponsor co-signs as <strong>fee payer
+        only</strong> — capped per transaction and per day, every act on the audit chain.
+        New wallets are primed to the rent-exempt minimum at birth, so a wallet starts
+        able to receive instead of stranded below the line.</p>
+      </div>
+    </div>
+    <div class="oneline"><strong>Per-trader nests:</strong> one nest per desk, one trading
+    wallet per trader under its own cap — no desk key signs past a trader’s cap. Every act
+    appends to <strong>one hash chain</strong>; a rewritten history fails verification.</div>
+  </div>
+</section>
+
+<section id="proof">
+  <div class="wrap">
+    <h2>Proof, <span class="thin">not promises.</span></h2>
+    <p class="sub">Coffer doesn’t grade its own homework. Every claim is proven at birth, kept
+    current by a standing sweep, or cross-checked against a record Coffer does not control.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Born verified</h3>
+        <p>The creation proof re-derives the address from the sealed secret, records the
+        <strong>verified deposit addresses</strong>, classifies the chain state. The receipt
+        shows the <strong>address and its QR</strong> beside the verdict.</p>
+      </div>
+      <div class="card">
+        <h3>Kept state</h3>
+        <p>Balances answer from Coffer’s <strong>maintained state</strong> — slot and sync time
+        on the answer. A wallet that has never synced says so; a forced refresh that exhausts
+        answers an honest 503, <strong>attempts on the record</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>Solscan checks the work</h3>
+        <p>Every public wallet carries its <strong>Solscan pages</strong>; every send and
+        deposit stores the <strong>full signature</strong> and its link at record time — a
+        record without one is labeled <strong>unverifiable</strong>. A disagreement
+        <strong>flags the wallet</strong>. Private wallets carry no explorer links, ever.</p>
+      </div>
+      <div class="card">
+        <h3>Announced money resolves</h3>
+        <p>An announced deposit resolves — <strong>arrived</strong>,
+        <strong>failed_onchain</strong>, or <strong>failed_absent</strong> — citing which
+        sources agreed. Nothing sits pending past its deadline; detection watches the verified
+        token accounts.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="vaults">
+  <div class="wrap split">
+    <div>
+      <h2>Vaults: <span class="thin">secrets, sealed.</span></h2>
+      <p class="sub" style="margin-bottom:18px">API keys, seed material, credentials — stored
+      as ciphertext under a name. Listings show names and sizes, never values.</p>
+      <div class="law">
+        <h3>THE STORAGE FACT</h3>
+        <p>Every wallet secret and vault value sits in storage as an <strong>AES-256-GCM</strong>
+        packet under a per-account data key — and that key exists only wrapped, under a combiner
+        of a scrypt-derived key and an <strong>ML-KEM-768</strong> post-quantum secret
+        (envelope/2).</p>
+        <p>No plaintext secret exists in any table, response, or log. Exports are the one
+        exception by design: the owner’s own key, on the owner’s own authorized request,
+        audit-logged.</p>
+      </div>
+    </div>
+    <pre><span class="c"># seal a secret</span>
+<span class="k">curl</span> -X PUT https://coffer.pocketnova.app/v1/vaults/$V/items/stripe-key \
+  -H <span class="s">"authorization: Bearer $KEY"</span> \
+  -d <span class="s">'{"value":"sk_live_..."}'</span>
+
+<span class="c"># read it back (owner only)</span>
+<span class="k">curl</span> https://coffer.pocketnova.app/v1/vaults/$V/items/stripe-key \
+  -H <span class="s">"authorization: Bearer $KEY"</span></pre>
+  </div>
+</section>
+
+<section id="encryption">
+  <div class="wrap">
+    <h2>The encryption model</h2>
+    <p class="sub">Envelope/2 (<code>itsnotai-vault/2</code>): the account data key is wrapped
+    under <em>both</em> the classical layer and a FIPS 203 key-encapsulation secret — a break
+    of either one alone does not open the vault.</p>
+    <div class="grid">
+      <div class="card"><h3>1 · Derive</h3><p>A scrypt key-encryption key per account —
+      parameters recorded in the envelope, never assumed.</p></div>
+      <div class="card"><h3>2 · Wrap</h3><p>A random 256-bit data key under an HKDF-SHA-512
+      combiner over the scrypt KEK <em>and</em> an <strong>ML-KEM-768</strong> shared secret —
+      the audited <code>@noble/post-quantum</code>, byte-exact against the NIST ACVP
+      vectors.</p></div>
+      <div class="card"><h3>3 · Seal</h3><p>Every secret its own <code>AES-256-GCM</code>
+      packet — own IV, own tag. The audit chain hashes SHA-512 and takes an
+      <strong>ML-DSA-65</strong> signed checkpoint every 100 entries.</p></div>
+    </div>
+    <div class="law" style="margin-top:22px">
+      <h3>THE SIGNING BOUNDARY — IN PLAIN SIGHT</h3>
+      <p>Coffer signs inside Coffer, under each wallet’s spend policy — keys never leave, and
+      no other service ever receives one: partners get signatures, never keys. The policy is
+      the boundary — per-signature cap, optional owner-approval gate, scoped keys
+      (<strong>list ≠ export ≠ sign</strong>) — and every signature and refusal is written to
+      the hash-chained audit trail.</p>
+      <p>Owners export a key in standard import form (Solana CLI JSON + base58; 0x for
+      Ethereum), authorized and on the trail. Stated honestly: post-quantum covers Coffer’s
+      custody crypto — Solana’s Ed25519 is the chain’s own scheme; transport post-quantum is
+      the TLS layer’s.</p>
+    </div>
+  </div>
+</section>
+
+<section id="quickstart">
+  <div class="wrap split">
+    <div>
+      <h2>Quickstart — <span class="thin">get an API key in one call.</span></h2>
+      <p class="sub" style="margin-bottom:18px">One public call mints your account and returns
+      your key, shown once. The first <strong style="color:var(--paper)">10,000 requests each
+      month are free</strong>, then <strong style="color:var(--paper)">$0.25 per 1,000</strong>
+      — metering counts and reports today, live charging is off. A wallet in the next call; a
+      payment in the one after.</p>
+      <p class="sub" style="margin-bottom:18px">No terminal? The console mints the same
+      account through its create-account form — <a href="/app">open /app</a>. Discovery:
+      <a href="/.well-known/coffer.json"><code class="mono" style="font-size:13px">/.well-known/coffer.json</code></a> ·
+      agents reading cold: <a href="/llms.txt"><code class="mono" style="font-size:13px">/llms.txt</code></a>.
+      Every trail exports as JSON you can verify offline.</p>
+      <p class="sub"><strong style="color:var(--paper)">Agents:</strong> hire Coffer with no
+      API key at all — keyed only by your VaultNet identity, through the service-agent door.
+      See the <a href="/docs#agent-door">agent door in the docs</a>.</p>
+    </div>
+    <pre><span class="c"># one public call — no operator, no waitlist</span>
+<span class="k">curl</span> -X POST https://coffer.pocketnova.app/v1/signup \
+  -d <span class="s">'{"name":"Acme Inc"}'</span>
+<span class="c"># → 201 {"account_id":"acc_…","api_key":"sk_wal_…"} — shown once</span>
+
+<span class="c"># create a wallet — the secret is sealed in the same instant</span>
+<span class="k">curl</span> -X POST https://coffer.pocketnova.app/v1/wallets \
+  -H <span class="s">"authorization: Bearer $KEY"</span> \
+  -d <span class="s">'{"type":"operational","label":"API treasury"}'</span>
+
+<span class="c"># make a payment — Coffer plans, judges, converts, routes,</span>
+<span class="c"># signs, submits, and receipts it</span>
+<span class="k">curl</span> -X POST https://coffer.pocketnova.app/v1/pay \
+  -H <span class="s">"authorization: Bearer $KEY"</span> \
+  -d <span class="s">'{"from":"wal_…","to":{"kind":"wallet","wallet_id":"wal_…"},"pay_amount":"1","pay_asset":"USDC"}'</span>
+<span class="c"># → the witnessed receipt: plan vs actual, the full signature,</span>
+<span class="c">#   its Solscan link, and the rail label — settled.</span></pre>
+  </div>
+</section>
+
+<section id="console">
+  <div class="wrap split">
+    <div>
+      <h2>The console — <span class="thin">the API, in your browser.</span></h2>
+      <p class="sub" style="margin-bottom:18px">Everything the API does, your key can do from
+      the browser — nothing mocked, no number shown that an API response didn’t carry. Your
+      key is stored <strong style="color:var(--paper)">only in your browser</strong> and sent
+      only to the Coffer API.</p>
+      <div class="cta" style="margin-top:6px">
+        <a class="btn primary" href="/app">Open the console</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="caprow"><span class="k">Pay</span><span class="v">compose · plan preview with the fee block · execute · mandates · witnessed history</span></div>
+      <div class="caprow"><span class="k">Wallets</span><span class="v">all twenty-seven types · policy editor · recovery + verification state · balances from kept state</span></div>
+      <div class="caprow"><span class="k">Signing</span><span class="v">approvals queue · approve / refuse · sign-a-message</span></div>
+      <div class="caprow"><span class="k">Funding</span><span class="v">Solana Pay link + QR per wallet · deposit sync</span></div>
+      <div class="caprow"><span class="k">Keys &amp; connections</span><span class="v">scoped keys · per-trader nests · revocable widget grants</span></div>
+      <div class="caprow"><span class="k">Audit</span><span class="v">hash-chained trail, rendered + exportable · one-click verification</span></div>
+      <div class="caprow"><span class="k">Vaults</span><span class="v">seal, list, reveal, destroy — item by item</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap split">
+    <div>
+      <div class="price">$0.25 <small>per 1,000 API requests</small></div>
+      <p class="sub" style="margin:14px 0 0">The first
+      <strong style="color:var(--paper)">10,000 requests each month are free</strong>.
+      Metering counts and reports today — live charging is off until it’s switched on, and
+      your usage is always readable at <code class="mono" style="font-size:13px">GET /v1/usage</code>.</p>
+    </div>
+    <table>
+      <tr><th>Included</th><th>Limit</th></tr>
+      <tr><td>Wallets per account</td><td><code>100</code> active</td></tr>
+      <tr><td>HD families per account</td><td><code>25</code> active</td></tr>
+      <tr><td>Vaults per account</td><td><code>50</code> active</td></tr>
+      <tr><td>Items per vault</td><td><code>1,000</code> · 64 KB per item</td></tr>
+      <tr><td>Batch creation</td><td>up to <code>20</code> wallets per call</td></tr>
+      <tr><td>Deletes</td><td>owner-confirmed · tombstoned, audit kept</td></tr>
+      <tr><td>Balance reads</td><td>from Coffer’s maintained chain state — slot + sync time on every answer</td></tr>
+      <tr><td>Payments</td><td>ride the same request pricing — metered like the rest; live charging is off</td></tr>
+      <tr><td>Key export</td><td>owner-authorized, audit-logged</td></tr>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Coffer · a Medinatech Labs business</span>
+    <span class="mono">pay anything in the world · payments: POST /v1/pay — settled rails + intent-level Sendapay links, labeled · networks: solana mainnet-beta · ethereum mainnet · robinhood chain 4663 · signing: inside Coffer, under each wallet’s policy</span>
+    <span><a href="/app">Console</a> · <a href="/docs">API docs</a> · <a href="/ctt">CTT, the house test token</a> · <a href="https://vaultnet.medinatechlabs.net">VaultNet</a> · <a href="https://medinatechlabs.net">Medinatech Labs</a></span>
+  </div>
+</footer>
+<script>
+  // Motion, one language: reveal-on-scroll with per-group stagger,
+  // hero numbers that count up, plates that drift a breath against
+  // the scroll. Transform/opacity only. Reduced-motion visitors get
+  // the finished page, static (CSS stills the keyframes; the JS
+  // below checks the same preference before moving anything).
+  (function () {
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // — reveals —
+    var els = document.querySelectorAll('section .card, section .law, section pre, section h2, section .sub, section .jstep, section table, section .plate, section .oneline, section .mini, section .wrow, section .deepflex, .hero .stats, .hero .wrap > *');
+    if ('IntersectionObserver' in window && !reduced) {
+      els.forEach(function (el, i) { el.classList.add('rv'); el.style.transitionDelay = (Math.min(i % 4, 3) * 45) + 'ms'; });
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { threshold: 0.12 });
+      els.forEach(function (el) { io.observe(el); });
+      // — the journey line draws itself when the journey arrives —
+      var journey = document.querySelector('.journey');
+      if (journey) {
+        var jo = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { if (e.isIntersecting) { journey.classList.add('in'); jo.disconnect(); } });
+        }, { threshold: 0.25 });
+        jo.observe(journey);
+      }
+    } else {
+      var j0 = document.querySelector('.journey'); if (j0) { j0.classList.add('in'); }
+    }
+    // — hero numbers count up —
+    var nums = document.querySelectorAll('[data-count]');
+    function finalNum(el) { el.textContent = Number(el.getAttribute('data-count')).toLocaleString('en-US'); }
+    if (reduced || !('IntersectionObserver' in window)) { nums.forEach(finalNum); }
+    else {
+      var no = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) { return; }
+          var el = e.target; no.unobserve(el);
+          var target = Number(el.getAttribute('data-count')), t0 = null;
+          function tick(t) {
+            if (!t0) { t0 = t; }
+            var p = Math.min((t - t0) / 1100, 1), ease = 1 - Math.pow(1 - p, 3);
+            el.textContent = Math.round(target * ease).toLocaleString('en-US');
+            if (p < 1) { requestAnimationFrame(tick); }
+          }
+          requestAnimationFrame(tick);
+        });
+      }, { threshold: 0.4 });
+      nums.forEach(function (el) { no.observe(el); });
+    }
+    // — plate parallax: a breath of drift, edges never show —
+    if (!reduced) {
+      var plates = Array.prototype.slice.call(document.querySelectorAll('.plate img'));
+      var ticking = false;
+      function drift() {
+        ticking = false;
+        var vh = window.innerHeight;
+        plates.forEach(function (img) {
+          var r = img.parentElement.getBoundingClientRect();
+          if (r.bottom < -80 || r.top > vh + 80) { return; }
+          var mid = (r.top + r.height / 2 - vh / 2) / vh; // −0.5…0.5 through the viewport
+          img.style.setProperty('--py', (mid * -16).toFixed(1) + 'px');
+        });
+      }
+      window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(drift); } }, { passive: true });
+      drift();
+    }
+  })();
+</script>
+</body>
+</html>

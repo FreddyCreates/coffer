@@ -1,0 +1,165 @@
+# Coffer Test Token (CTT) White Paper
+
+**Coffer Test Token · Symbol CTT · Solana mainnet**
+Version 1.0 · December 23, 2026 · Published by the Coffer team
+
+## 1. What CTT is
+
+Coffer Test Token (CTT) is a real token on Solana mainnet with a
+deliberately worthless design. It exists so that Coffer, and the
+software agents that work through Coffer, can exercise real money
+movement on the real chain, end to end, without putting market
+funds at risk.
+
+CTT is a test asset. It is not for sale. It has no price, no
+market, and no investment claim of any kind. Section 7 states
+these limits in full, and they are part of the design, not fine
+print added later.
+
+## 2. Why it exists
+
+Coffer is the agent payments layer: an agent holds wallets in
+Coffer, and Coffer makes payments for it under policy, with every
+movement signed, judged, and recorded. Proving that machinery
+with real money is slow and risky. Proving it with a simulation
+proves nothing, because a simulation skips the chain.
+
+CTT closes that gap. It is a genuine token, issued by a genuine
+mint, moving through the same wallets, the same payment doors,
+the same policy judge, and the same audit trail as any other
+asset Coffer handles. The only thing removed is the market
+value. When an agent sends CTT, every part of the path is real:
+the signature, the confirmation, the deposit detection, the
+receipt. If the machinery fails for CTT, it would have failed
+for money, and we find out at no cost.
+
+## 3. Design
+
+- **Program:** Token-2022 (TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb),
+  the current Solana token standard.
+- **Supply:** 1,000,000 CTT, fixed forever. The full supply was
+  minted in the creation transaction.
+- **Decimals:** 6. The supply is 1,000,000,000,000 base units.
+- **Mint authority:** revoked in the creation transaction. No
+  one holds it, and no one can mint more CTT, ever.
+- **Freeze authority:** none. No account can be frozen.
+- **Extensions:** none beyond the base mint. CTT uses no transfer
+  fees, no transfer hooks, and no confidential transfer machinery.
+- **Metadata:** name and symbol live in the Coffer registry and
+  in this paper. The mint carries no on-chain metadata extension,
+  by the issuing machinery's design.
+
+The supply sits in house custody. Its home is the CTT Treasury
+wallet inside Coffer (Section 5).
+
+## 4. On-chain proof
+
+Every figure in this paper can be checked against the chain.
+Nothing here asks to be taken on trust.
+
+- **Mint address:** 59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R
+- **Creation transaction:** FmpYEyGC4JVTqsaHM9afJjYWZviuqJAYCka1rpsVLmf1Fkf6UzLwcygCAdetZzuF9ctXu3ooaxSiALmCKxDiewP
+- **Creation slot:** 485212641 · December 23, 2026 (America/Chicago)
+- **Read-back at slot 485212751:** mint initialized, decimals 6,
+  supply exactly 1,000,000 CTT, mint authority null, freeze
+  authority null.
+- **Explorer:** https://solscan.io/token/59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R
+
+The mint was created by the house launch system, the same
+machinery Coffer now offers as its launch service. CTT is that
+system's first live launch on mainnet.
+
+## 5. Custody and the CTT Treasury
+
+The full supply was minted to the house launch account and is
+held in house custody. Its permanent home is a dedicated wallet
+inside Coffer:
+
+- **Wallet:** CTT Treasury, Coffer Test Token home
+- **Coffer wallet ID:** wal_f9ca0c40fddf204f62
+- **Address:** 48R32npJLNVeoYQ5dnwrN21D5rsigieLb8QAVMXHx7Lf
+- **Type:** treasury, Solana mainnet, recovery bound at birth
+  under the house account's recovery path
+- **CTT account (Token-2022):** 9xNTmHUjwmPmxKDhpvWfXr8iKGAwHSDcJu6yBztkLTuZ
+
+At the time of writing, the supply is in transit between the
+launch account and this wallet: the wallet is created in Coffer
+and its token account address is derived and recorded above,
+and the final transfer of the full supply is a single
+transaction that lands as soon as the launch account's
+remaining balance covers the receiving account's rent. The chain, not this paper, is the authority on where the
+supply sits at any moment. Check the mint's largest accounts on
+any explorer.
+
+## 6. How CTT is used
+
+CTT is working stock for the house systems, used in four ways:
+
+1. **Money-movement trials.** Agents receive CTT in Coffer
+   wallets and move it through the real doors: plain transfers,
+   Coffer Pay, mandate-paid payments, batch payments, escrow
+   release, and automatic sweeps. Every leg must produce its
+   deposit record and witnessed receipt before the trial counts
+   as passed.
+2. **Wallet verification.** A wallet that can receive, hold, and
+   send CTT correctly has proven its deposit addresses, its
+   policy judge, and its signing path on the live chain.
+3. **Launch verification.** CTT is the reference launch for the
+   house launch system: any change to the launch machinery is
+   proven against the standard CTT set at birth.
+4. **Demonstrations.** CTT lets a person watch the whole Coffer
+   path work, live, with a real token, and check every step on
+   an explorer.
+
+CTT is distributed inside house systems only, to house wallets
+and to agents working in them. It is not distributed to the
+public, and it is not listed anywhere.
+
+## 7. What CTT is not
+
+These statements are part of the token's design and are stated
+plainly so no one has to guess:
+
+- CTT is a **test asset**. It is not money and it is not a
+  substitute for money.
+- CTT is **not for sale**. There is no offering, no sale, no
+  presale, and no plan for one.
+- CTT has **no price**. It is not traded, not listed on any
+  exchange or pool, and any price shown anywhere for it is not
+  ours and means nothing.
+- CTT carries **no investment claim**. It promises no return,
+  no yield, no redemption, and no claim on Coffer, on any
+  company, or on any asset.
+- Holding CTT gives the holder **nothing** beyond the ability
+  to move it through house systems for testing.
+- If you were offered CTT for sale, the offer did not come from
+  us.
+
+## 8. Risks and limits
+
+- CTT moves on Solana mainnet, so it inherits the chain's
+  ordinary risks: congestion, failed transactions, and fee
+  changes. Its lack of value is the protection, and it is the
+  whole protection.
+- Coffer's custody protections apply to CTT wallets as they do
+  to any Coffer wallet: policy-judged signing, a hash-chained
+  audit trail, and a recovery path bound at birth.
+- Because the mint authority is revoked, no error in supply can
+  be corrected by issuing more. A lost house key would strand
+  whatever CTT it holds, at a cost of exactly nothing, by design.
+
+## 9. Summary
+
+CTT is 1,000,000 units of a real Token-2022 mint on Solana
+mainnet, issued by the house launch system, with its authorities
+revoked at birth and its supply in house custody. It exists so
+the money machinery of Coffer can be exercised on the real chain,
+by real agents, with real signatures and real receipts, at no
+market risk. It is not for sale, it has no price, and it claims
+nothing. That is the whole design, and it is enough.
+
+---
+
+Coffer Test Token (CTT) · White Paper v1.0 · December 23, 2026
+Mint: 59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R
+Verify on Solscan: https://solscan.io/token/59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R

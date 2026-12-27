@@ -1,0 +1,21 @@
+[package]
+name = "coffer-winternitz-vault"
+description = "Winternitz one-time-signature lamports vault for Coffer deep wallets — a port of blueshift-gg/solana-winternitz-vault to solana-winternitz 0.4.0 (DKKW25 target-sum). See ATTRIBUTION.md."
+authors = ["Dean Little <@deanmlittle>", "Coffer (port)"]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[dependencies]
+arrayref = "0.3.9"
+pinocchio = "0.7.0"
+pinocchio-system = "0.2.1"
+solana-nostd-sha256 = "0.1.3"
+solana-winternitz = "0.4.0"
+
+[dev-dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

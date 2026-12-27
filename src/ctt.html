@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTT — Coffer Test Token</title>
+<meta name="description" content="Coffer Test Token (CTT) is a real Token-2022 mint on Solana mainnet with a fixed supply of 1,000,000 and its authorities revoked at birth. It exists so Coffer and its agents can exercise real money movement on the real chain at no market risk. It is a test asset: not for sale, no price, no market, no investment claim.">
+<meta property="og:title" content="CTT — Coffer Test Token">
+<meta property="og:description" content="A real token on real rails, built to be worthless: 1,000,000 fixed supply, mint authority revoked, issued by the house launch system as its first live mainnet launch.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://coffer.pocketnova.app/ctt">
+<meta property="og:image" content="https://coffer.pocketnova.app/og-banner.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CTT — Coffer Test Token">
+<meta name="twitter:description" content="Real token, real rails, no market. The house test asset for exercising Coffer money movement end to end.">
+<meta name="twitter:image" content="https://coffer.pocketnova.app/og-banner.png">
+<link rel="canonical" href="https://coffer.pocketnova.app/ctt">
+<style>
+  :root{
+    --ink:#07090c; --ink2:#05070a; --panel:#0d1117; --panel2:#11161e; --line:#1e2632;
+    --paper:#ece7db; --dim:#9aa3ad; --faint:#5d6771;
+    --amber:#e8b34b; --amber-dim:#8a6d2f; --good:#57d9a3;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --sans:"Sora",system-ui,sans-serif;
+    --ease:cubic-bezier(.22,1,.36,1);
+    --edge:inset 0 1px 0 rgba(236,231,219,.06);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:linear-gradient(180deg,var(--ink) 0%,var(--ink2) 1400px,var(--ink) 100%);color:var(--paper);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  ::selection{background:rgba(232,179,75,.32)}
+  a{color:var(--amber);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .mono{font-family:var(--mono)}
+  header{position:sticky;top:0;background:rgba(7,9,12,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;gap:28px;height:64px}
+  .brand{font-weight:700;letter-spacing:.02em;color:var(--paper);font-size:17px}
+  .nav nav{margin-left:auto;display:flex;gap:20px;font-size:14px;align-items:center}
+  .nav nav a{color:var(--dim)}
+  .nav nav a:hover{color:var(--paper);text-decoration:none}
+  .nav nav a.navcta{color:var(--amber);border:1px solid var(--amber-dim);border-radius:9px;padding:7px 14px;font-weight:600}
+  .nav nav a.navcta:hover{color:#14100a;background:var(--amber);text-decoration:none}
+  @media(max-width:900px){.nav nav a:not(.navcta){display:none}}
+  .pill{font-family:var(--mono);font-size:11px;border:1px solid var(--amber-dim);color:var(--amber);border-radius:99px;padding:3px 10px;letter-spacing:.06em;white-space:nowrap}
+  .pill .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;vertical-align:1px;animation:pulse 2.4s ease-out infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(87,217,163,.45)}70%{box-shadow:0 0 0 7px rgba(87,217,163,0)}100%{box-shadow:0 0 0 0 rgba(87,217,163,0)}}
+  .hero{padding:96px 0 0;position:relative;
+    background:radial-gradient(1100px 520px at 72% -120px,rgba(232,179,75,.14),transparent 62%),radial-gradient(700px 340px at 6% 108%,rgba(232,179,75,.05),transparent 60%)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.26em;color:var(--amber);text-transform:uppercase}
+  h1{font-size:clamp(52px,9vw,104px);line-height:.98;font-weight:800;letter-spacing:-.03em;margin:22px 0 26px}
+  h1 .thin{display:block;color:var(--dim);font-weight:300}
+  .lede{font-size:clamp(18px,2.2vw,21px);color:var(--dim);max-width:700px;line-height:1.5}
+  .lede strong{color:var(--paper);font-weight:600}
+  .signline{margin-top:18px;font-size:15px;color:var(--paper)}
+  .signline .mono{color:var(--amber);font-size:13.5px;word-break:break-all}
+  .cta{margin-top:32px;display:flex;gap:14px;flex-wrap:wrap}
+  .btn{display:inline-block;padding:13px 24px;border-radius:10px;font-weight:600;font-size:15px;transition:transform .1s var(--ease),filter .18s var(--ease),border-color .18s var(--ease)}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--amber);color:#14100a;box-shadow:0 0 34px rgba(232,179,75,.28);position:relative;overflow:hidden}
+  .btn.primary:hover{text-decoration:none;filter:brightness(1.08)}
+  .btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);transform:translateX(-130%);transition:transform .6s var(--ease);pointer-events:none}
+  .btn.primary:hover::after{transform:translateX(130%)}
+  .btn.ghost{border:1px solid var(--line);color:var(--paper)}
+  .btn.ghost:hover{text-decoration:none;border-color:var(--amber-dim)}
+  .coin{float:right;width:150px;height:150px;border-radius:50%;border:1px solid var(--amber-dim);box-shadow:0 0 0 6px rgba(232,179,75,.05),0 10px 30px rgba(0,0,0,.45);margin:6px 0 12px 20px}
+  @media(max-width:640px){.coin{width:104px;height:104px}}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:54px 0 0;padding:26px 0 30px;border-top:1px solid var(--line)}
+  .stat .num{font-size:clamp(30px,4.2vw,46px);font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;color:var(--paper)}
+  .stat .num em{font-style:normal;color:var(--amber)}
+  .stat .lbl{margin-top:7px;font-size:13px;color:var(--dim);line-height:1.45}
+  @media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+  .routeline{position:relative;height:1px;background:linear-gradient(90deg,transparent,var(--amber-dim) 18%,var(--amber-dim) 82%,transparent);margin-top:56px}
+  .routeline i{position:absolute;top:-2.5px;left:0;width:6px;height:6px;border-radius:50%;background:var(--amber);box-shadow:0 0 9px 2px rgba(232,179,75,.5);animation:travel 9s linear infinite}
+  @keyframes travel{from{transform:translateX(3vw)}to{transform:translateX(94vw)}}
+  section{padding:88px 0;border-bottom:1px solid var(--line)}
+  h2{font-size:clamp(32px,5vw,50px);font-weight:800;letter-spacing:-.03em;line-height:1.05;margin-bottom:14px}
+  h2 .thin{color:var(--dim);font-weight:300}
+  .sub{color:var(--dim);max-width:660px;margin-bottom:38px;font-size:16.5px}
+  .sub strong{color:var(--paper);font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:var(--edge);transition:transform .25s var(--ease),border-color .25s var(--ease)}
+  .card:hover{transform:translateY(-3px);border-color:var(--amber-dim)}
+  .card h3{font-size:18px;margin-bottom:6px}
+  .card p{color:var(--dim);font-size:15px;margin-top:8px}
+  .card p strong{color:var(--paper);font-weight:600}
+  .card code,td code{font-family:var(--mono);font-size:12.5px;color:var(--paper);background:var(--panel2);padding:1px 6px;border-radius:5px;word-break:break-all}
+  .law{border:1px solid var(--amber-dim);background:linear-gradient(180deg,rgba(232,179,75,.06),transparent);border-radius:14px;padding:26px;box-shadow:var(--edge)}
+  .law h3{color:var(--amber);font-size:15px;letter-spacing:.05em;margin-bottom:8px}
+  .law p{color:var(--paper);font-size:16px}
+  .law p+p{margin-top:10px;color:var(--dim);font-size:15px}
+  .law p strong{color:var(--paper)}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);width:210px}
+  td{color:var(--dim)}
+  td strong{color:var(--paper);font-weight:600}
+  td .mono{font-size:12.5px;color:var(--paper);word-break:break-all}
+  footer{padding:34px 0 44px}
+  footer .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;font-size:13.5px;color:var(--faint)}
+  footer .mono{font-size:12px}
+  @media (prefers-reduced-motion: reduce){
+    .pill .dot,.routeline i{animation:none}
+    .btn.primary::after{display:none}
+  }
+  .idset{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-top:8px}
+  .idset figure{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--edge)}
+  .idset img{width:100%;height:auto;border-radius:9px;display:block}
+  .idset figcaption{margin-top:10px;font-size:13px;color:var(--dim);text-align:center}
+  .idset .wide{grid-column:1/-1}
+  .idset .wide img{max-width:640px;margin:0 auto}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="12" r="9" stroke="#e8b34b" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#e8b34b"/></svg>Coffer</a>
+    <span class="pill"><span class="dot"></span>LIVE ON MAINNET</span>
+    <nav>
+      <a href="#why">Why</a>
+      <a href="#proof">Proof</a>
+      <a href="#custody">Custody</a>
+      <a href="#launch">The launch</a>
+      <a href="#not">What it is not</a>
+      <a href="/docs">Docs</a>
+      <a class="navcta" href="/app">Open the console</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <img class="coin" src="/img/ctt-logo.png" alt="The CTT coin: an engraved gold medallion bearing the letters CTT over etched circuit traces" width="150" height="150">
+    <div class="kicker">Coffer Test Token · CTT · the house test asset</div>
+    <h1>Real token. Real rails.<span class="thin">No market.</span></h1>
+    <p class="lede">CTT is a genuine token on Solana mainnet, issued to exercise Coffer's money machinery end to end: the same wallets, the same payment doors, the same policy judge, the same audit trail as any asset Coffer handles. <strong>The only thing removed is the market value.</strong></p>
+    <p class="signline">Mint <span class="mono">59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R</span></p>
+    <div class="cta">
+      <a class="btn primary" href="https://solscan.io/token/59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R">Verify on Solscan</a>
+      <a class="btn ghost" href="/ctt/whitepaper.txt">Read the white paper</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">1,000,000</div><div class="lbl">Fixed supply of CTT, minted in full in the creation transaction</div></div>
+      <div class="stat"><div class="num"><em>0</em></div><div class="lbl">Mint authority. Revoked at birth, so no one can ever issue more</div></div>
+      <div class="stat"><div class="num">6</div><div class="lbl">Decimals. 1,000,000,000,000 base units, exactly</div></div>
+      <div class="stat"><div class="num">2022</div><div class="lbl">Token-2022, the current Solana token program. No extensions, no freeze authority</div></div>
+    </div>
+    <div class="routeline" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+
+<section id="why">
+  <div class="wrap">
+    <h2>Why a worthless token <span class="thin">does the proving</span></h2>
+    <p class="sub">Proving money machinery with real money is slow and risky. Proving it with a simulation proves nothing, because a simulation skips the chain. <strong>CTT is the middle path: every step is real except the value.</strong> If the machinery fails for CTT, it would have failed for money, and we find out at no cost.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Money-movement trials</h3>
+        <p>Agents receive CTT in Coffer wallets and move it through the real doors: <strong>transfers, Coffer Pay, mandate-paid payments, batch payments, escrow release, automatic sweeps</strong>. Every leg must produce its deposit record and witnessed receipt before the trial counts as passed.</p>
+      </div>
+      <div class="card">
+        <h3>Wallet verification</h3>
+        <p>A wallet that can receive, hold, and send CTT correctly has proven its <strong>deposit addresses, its policy judge, and its signing path</strong> on the live chain, not in a sandbox.</p>
+      </div>
+      <div class="card">
+        <h3>Launch verification</h3>
+        <p>CTT is the reference launch for the house launch system. Any change to the launch machinery is measured against <strong>the standard CTT set at birth</strong>: fixed supply, revoked authorities, supply in custody.</p>
+      </div>
+      <div class="card">
+        <h3>Demonstrations</h3>
+        <p>CTT lets anyone watch the whole Coffer path work, live, with a real token, and <strong>check every step on an explorer</strong>. Nothing is staged and nothing is mocked.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="proof">
+  <div class="wrap">
+    <h2>Proof, <span class="thin">not promises</span></h2>
+    <p class="sub">Every figure on this page can be checked against the chain. Nothing here asks to be taken on trust.</p>
+    <table>
+      <tbody>
+        <tr><th>Mint</th><td><span class="mono">59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R</span></td></tr>
+        <tr><th>Program</th><td>Token-2022 · <span class="mono">TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb</span></td></tr>
+        <tr><th>Creation transaction</th><td><a class="mono" href="https://solscan.io/tx/FmpYEyGC4JVTqsaHM9afJjYWZviuqJAYCka1rpsVLmf1Fkf6UzLwcygCAdetZzuF9ctXu3ooaxSiALmCKxDiewP">FmpYEyGC4JVTqsaHM9afJjYWZviuqJAYCka1rpsVLmf1Fkf6UzLwcygCAdetZzuF9ctXu3ooaxSiALmCKxDiewP</a></td></tr>
+        <tr><th>Creation slot</th><td><strong>485212641</strong> · December 23, 2026 (America/Chicago)</td></tr>
+        <tr><th>Read-back</th><td>At slot 485212751: mint initialized, decimals 6, <strong>supply exactly 1,000,000 CTT</strong>, mint authority null, freeze authority null</td></tr>
+        <tr><th>Authorities</th><td><strong>Mint authority revoked. Freeze authority: none.</strong> No one can mint more CTT and no account can be frozen</td></tr>
+        <tr><th>Explorer</th><td><a href="https://solscan.io/token/59SabnD3KYdVKqdut2brukQJwWE79uUHbCZNMg1AuW6R">solscan.io/token/59SabnD3…AuW6R</a></td></tr>
+        <tr><th>Logo</th><td><a href="/img/ctt-logo.png">/img/ctt-logo.png</a> · the canonical CTT coin (512×512 PNG), the one image every registry and list is pointed at</td></tr>
+        <tr><th>Identity</th><td><a href="/ctt/token.json">/ctt/token.json</a> · the token's canonical identity record (name, symbol, description, logo, links). The mint itself carries <strong>no on-chain metadata, and none can ever be created</strong>: creating it would require the mint authority, which was revoked in the creation transaction. This page and that JSON are CTT's identity of record</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="identity">
+  <div class="wrap">
+    <h2>The identity set, <span class="thin">built in at launch</span></h2>
+    <p class="sub">A token ships with its face on. CTT's identity set — the coin, the stickers, the wordmark — was made in the same engraved gold-on-ink hand as the Coffer banner, and every piece is served from this site at a permanent address, so any registry, wallet, or agent that points at them points at the same art forever. Every launch through the house launch system ships its set the same way; CTT is the worked example.</p>
+    <div class="idset">
+      <figure><img src="/img/ctt-logo.png" alt="The CTT coin: an engraved gold medallion bearing the letters CTT over etched circuit traces" width="512" height="512" loading="lazy"><figcaption>The coin · the canonical logo</figcaption></figure>
+      <figure><img src="/img/ctt-sticker-fixed.png" alt="The CTT coin with an engraved padlock, captioned FIXED SUPPLY" width="512" height="512" loading="lazy"><figcaption>Sticker · Fixed Supply</figcaption></figure>
+      <figure><img src="/img/ctt-sticker-test.png" alt="The CTT coin with a crimson ribbon reading TEST ASSET" width="512" height="512" loading="lazy"><figcaption>Sticker · Test Asset</figcaption></figure>
+      <figure><img src="/img/ctt-sticker-rails.png" alt="Three CTT coins joined by a glowing gold route line, captioned REAL RAILS" width="512" height="512" loading="lazy"><figcaption>Sticker · Real Rails</figcaption></figure>
+      <figure class="wide"><img src="/img/ctt-wordmark.png" alt="The CTT wordmark card: the coin beside the letters CTT and the words Coffer Test Token" width="1200" height="630" loading="lazy"><figcaption>The wordmark card</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="custody">
+  <div class="wrap">
+    <h2>Custody: <span class="thin">the CTT Treasury</span></h2>
+    <p class="sub">The full supply was minted to the house launch account and is held in house custody. Its permanent home is a dedicated treasury wallet inside Coffer, born with its recovery path bound, like every Coffer wallet.</p>
+    <table>
+      <tbody>
+        <tr><th>Wallet</th><td><strong>CTT Treasury, Coffer Test Token home</strong> · treasury type · Solana mainnet</td></tr>
+        <tr><th>Coffer wallet ID</th><td><span class="mono">wal_f9ca0c40fddf204f62</span></td></tr>
+        <tr><th>Address</th><td><span class="mono">48R32npJLNVeoYQ5dnwrN21D5rsigieLb8QAVMXHx7Lf</span></td></tr>
+        <tr><th>CTT account</th><td><span class="mono">9xNTmHUjwmPmxKDhpvWfXr8iKGAwHSDcJu6yBztkLTuZ</span> (Token-2022)</td></tr>
+        <tr><th>Recovery</th><td>Bound at birth under the house account's recovery path. The never-lose-a-wallet machinery applies to CTT's home exactly as to any Coffer wallet</td></tr>
+        <tr><th>Status</th><td>The wallet is created and its token account address is recorded. The final transfer of the full supply from the launch account is a single transaction that lands as soon as the launch account's remaining balance covers the receiving account's rent. <strong>The chain, not this page, is the authority on where the supply sits at any moment.</strong> Check the mint's largest accounts on the explorer link above</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="launch">
+  <div class="wrap">
+    <h2>The first launch <span class="thin">of the launch system</span></h2>
+    <p class="sub">CTT was not made by a one-off script written for the occasion. It was issued by the <strong>house launch system</strong>, the machinery Coffer now runs as its launch service: a policy-judged launch door that creates the mint, lands the supply in a Coffer wallet, and registers the token so deposit detection watches it from its first second. CTT is that system's first live launch on mainnet, and its reference record.</p>
+    <div class="cta">
+      <a class="btn ghost" href="/docs">Read the API docs</a>
+      <a class="btn ghost" href="/ctt/whitepaper.txt">The white paper, in full</a>
+    </div>
+  </div>
+</section>
+
+<section id="not">
+  <div class="wrap">
+    <div class="law">
+      <h3>WHAT CTT IS NOT</h3>
+      <p><strong>CTT is a test asset. It is not for sale, it has no price, and it carries no investment claim.</strong></p>
+      <p>There is no offering, no sale, no presale, and no plan for one. CTT is not traded and is not listed on any exchange or pool. It promises no return, no yield, no redemption, and no claim on Coffer or on any asset. Holding CTT gives the holder nothing beyond the ability to move it through house systems for testing.</p>
+      <p><strong>If you were offered CTT for sale, the offer did not come from us.</strong></p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Coffer · a Medinatech Labs business</span>
+    <span class="mono">ctt: coffer test token · mint 59SabnD3…AuW6R · fixed supply 1,000,000 · authorities revoked · a test asset, never a market asset</span>
+    <span><a href="/">Coffer</a> · <a href="/app">Console</a> · <a href="/docs">API docs</a> · <a href="https://medinatechlabs.net">Medinatech Labs</a></span>
+  </div>
+</footer>
+</body>
+</html>

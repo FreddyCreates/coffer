@@ -1,0 +1,350 @@
+#!/usr/bin/env node
+// Coffer CLI — the Coffer API (wallets & vaults, sandbox/live pair)
+// from the command line. One file, Node 18+, no dependencies.
+//
+//   curl -O https://coffer.pocketnova.app/cli/coffer.mjs
+//   node coffer.mjs signup --name "My Agent"        # prints your api_key ONCE
+//   export COFFER_KEY=sk_wal_...                      # or sk_test_… / sk_live_…
+//   node coffer.mjs wallets list [--q treasury] [--network devnet] [--purpose payouts]
+//   node coffer.mjs wallets create --type operational --label main --purpose "pays the fleet"
+//   node coffer.mjs wallets update --id wal_... --label "new name" [--purpose "..."]
+//   node coffer.mjs wallets export --id wal_...   # owner key export (confirm-gated, audited)
+//   node coffer.mjs wallets create --type nested --label doll --policy '{"spend_cap_raw":"1000"}'
+//   node coffer.mjs wallets balance --id wal_...
+//   node coffer.mjs wallets transfer-build --id wal_... --to <address> --amount 1000 [--token <mint|contract>]
+//   node coffer.mjs wallets link --id wal_parent --child wal_child
+//   node coffer.mjs wallets children --id wal_parent
+//   node coffer.mjs wallets batch-update --ids wal_a,wal_b [--label ..] [--purpose ..]
+//   node coffer.mjs vaults list [--q ..] [--purpose ..]
+//   node coffer.mjs vaults create --name secrets [--purpose ".."]
+//   node coffer.mjs vaults update --id vlt_... [--name ..] [--purpose ..]
+//   node coffer.mjs vaults audit --id vlt_...
+//   node coffer.mjs vaults put --id vlt_... --name api-key --value ... [--note ..]
+//   node coffer.mjs vaults get --id vlt_... --name api-key
+//   node coffer.mjs families list [--q ..] [--purpose ..]
+//   node coffer.mjs families create [--label ..] [--purpose ..]
+//   node coffer.mjs families update --id fam_... [--label ..] [--purpose ..]
+//   node coffer.mjs families child --id fam_... [--label ..] [--purpose ..] [--network ..]
+//   node coffer.mjs families audit --id fam_...
+//   node coffer.mjs keys mint --kind secret --mode test
+//   node coffer.mjs account                                   # self view + recovery state
+//   node coffer.mjs account export [--audit-limit N]          # whole account as one JSON report
+//   node coffer.mjs account overview                          # everything the account holds, counted
+//   node coffer.mjs account bind-recovery --address <solana>  # bind the return-path wallet
+//   node coffer.mjs account rotate-key                        # rotate the master key (prints the new one once)
+//   node coffer.mjs account recover-challenge --account acc_...   # no key needed
+//   node coffer.mjs account recover --account acc_... --challenge rch_... --signature <base58|base64>
+//   node coffer.mjs sandbox services
+//   node coffer.mjs sandbox create --name test-1 [--purpose ".."]
+//   node coffer.mjs sandbox update --id sbx_... [--name ..] [--purpose ..]
+//   node coffer.mjs sandbox instance --sandbox sbx_... --service ledger --name books [--purpose ".."]
+//   node coffer.mjs sandbox instance-update --sandbox sbx_... --instance inst_... [--name ..] [--purpose ..]
+//   node coffer.mjs sandbox battery --sandbox sbx_... --instance inst_...
+//   node coffer.mjs compute list [--q ..] [--purpose ..]
+//   node coffer.mjs compute create --name unit-1 [--purpose ".."] [--profile agent-worker|trader|app-backend|watcher|chain-infra] [--envelope '{"size_cap":0,"exposure_cap":0,"day_loss_stop":0}']
+//   node coffer.mjs compute update --id cmp_... [--name ..] [--purpose ..]
+//   node coffer.mjs keeper status|episodes|check
+//   node coffer.mjs bvm catalog|machines|create|run|verify|chain|destroy
+//   node coffer.mjs card account [--out card.png]     # PNG dashboard card of your own account
+//   node coffer.mjs card usage [--out card.png]       # PNG usage card (test keys: labeled sandbox twin)
+//   node coffer.mjs card wallet --id wal_... [--out card.png]
+//   node coffer.mjs card family --id fam_... [--out card.png]
+//   node coffer.mjs mcp list
+//   node coffer.mjs mcp call --tool coffer_list_wallets --args '{}'
+//
+// COFFER_URL overrides the base URL (default https://coffer.pocketnova.app).
+// Output is JSON. Errors print {error, code, hint} and exit 1 — the hint
+// names the next action.
+
+const BASE = (process.env.COFFER_URL || 'https://coffer.pocketnova.app').replace(/\/$/, '');
+const KEY = process.env.COFFER_KEY || '';
+
+function flags(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) out[a.slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : 'true';
+    else out._.push(a);
+  }
+  return out;
+}
+
+async function req(method, path, body) {
+  const res = await fetch(BASE + path, {
+    method,
+    headers: { 'content-type': 'application/json', ...(KEY ? { authorization: `Bearer ${KEY}` } : {}) },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await res.text();
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { parsed = { error: text.slice(0, 300) }; }
+  if (!res.ok) {
+    console.error(JSON.stringify({ status: res.status, ...parsed }, null, 2));
+    process.exit(1);
+  }
+  console.log(JSON.stringify(parsed, null, 2));
+}
+
+async function reqCard(path, outName) {
+  const res = await fetch(BASE + path, {
+    method: 'GET',
+    headers: { ...(KEY ? { authorization: `Bearer ${KEY}` } : {}) },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { parsed = { error: text.slice(0, 300) }; }
+    console.error(JSON.stringify({ status: res.status, ...parsed }, null, 2));
+    process.exit(1);
+  }
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(outName, bytes);
+  console.log(JSON.stringify({ saved: outName, bytes: bytes.length, card: res.headers.get('x-coffer-card'), content_type: res.headers.get('content-type') }, null, 2));
+}
+
+async function mcp(method, params) {
+  const res = await fetch(`${BASE}/v1/mcp`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(KEY ? { authorization: `Bearer ${KEY}` } : {}) },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+  const parsed = await res.json();
+  if (parsed.error) { console.error(JSON.stringify(parsed.error, null, 2)); process.exit(1); }
+  console.log(JSON.stringify(parsed.result, null, 2));
+}
+
+const argv = process.argv.slice(2);
+const cmd = argv[0];
+const sub = argv[1] && !argv[1].startsWith('--') ? argv[1] : undefined;
+const f = flags(argv.slice(sub ? 2 : 1));
+
+const need = (v, flagName) => { if (!v || v === 'true') { console.error(`missing --${flagName}`); process.exit(2); } return v; };
+
+switch (`${cmd ?? ''} ${sub ?? ''}`.trim()) {
+  case 'signup': await req('POST', '/v1/signup', { name: need(f.name, 'name'), ...(f.recovery ? { recovery_address: f.recovery } : {}) }); break;
+  case 'pricing': await req('GET', '/v1/pricing'); break;
+  case 'usage': await req('GET', '/v1/usage'); break;
+  case 'account': await req('GET', '/v1/account'); break;
+  case 'account overview': await req('GET', '/v1/account/overview'); break;
+  case 'account bind-recovery': await req('POST', '/v1/account/recovery-wallet', { address: need(f.address, 'address') }); break;
+  case 'account unbind-recovery': await req('POST', '/v1/account/recovery-wallet', { address: null }); break;
+  case 'account rotate-key': await req('POST', '/v1/account/rotate-key', {}); break;
+  case 'account export': await req('GET', `/v1/account/export${f['audit-limit'] ? `?audit_limit=${encodeURIComponent(f['audit-limit'])}` : ''}`); break;
+  case 'account recover-challenge': await req('POST', '/v1/account/recover/challenge', { account_id: need(f.account, 'account') }); break;
+  case 'account recover': await req('POST', '/v1/account/recover', { account_id: need(f.account, 'account'), challenge_id: need(f.challenge, 'challenge'), signature: need(f.signature, 'signature') }); break;
+  case 'wallets list': {
+    const q = new URLSearchParams();
+    for (const k of ['q', 'purpose', 'label', 'network', 'type', 'service']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/wallets${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'wallets create': await req('POST', '/v1/wallets', {
+    type: need(f.type, 'type'),
+    ...(f.label ? { label: f.label } : {}),
+    ...(f.purpose ? { purpose: f.purpose } : {}),
+    ...(f.network ? { network: f.network } : {}),
+    ...(f.address ? { address: f.address } : {}),
+    ...(f.agent_identity ? { agent_identity: f.agent_identity } : {}),
+    ...(f.owners ? { owners: f.owners.split(',') } : {}),
+    ...(f.threshold ? { threshold: Number(f.threshold) } : {}),
+    ...(f.ttl_seconds ? { ttl_seconds: Number(f.ttl_seconds) } : {}),
+    ...(f.policy ? { policy: JSON.parse(f.policy) } : {}),
+  }); break;
+  case 'wallets get': await req('GET', `/v1/wallets/${need(f.id, 'id')}`); break;
+  case 'wallets update': await req('PATCH', `/v1/wallets/${need(f.id, 'id')}`, {
+    ...(f.label !== undefined ? { label: f.label } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'wallets batch-update': await req('POST', '/v1/wallets/batch-update', {
+    ids: need(f.ids, 'ids').split(',').map((s) => s.trim()).filter(Boolean),
+    ...(f.label !== undefined ? { label: f.label } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'wallets export': await req('POST', `/v1/wallets/${need(f.id, 'id')}/export`, { confirm: 'EXPORT' }); break;
+  case 'wallets balance': await req('GET', `/v1/wallets/${need(f.id, 'id')}/balance${f.tokens ? `?tokens=${encodeURIComponent(f.tokens)}` : ''}`); break;
+  case 'wallets transfer-quote': await req('POST', `/v1/wallets/${need(f.id, 'id')}/transfer/quote`, { to: need(f.to, 'to'), amount: need(f.amount, 'amount'), ...(f.token ? { token: f.token } : {}) }); break;
+  case 'wallets transfer-build': await req('POST', `/v1/wallets/${need(f.id, 'id')}/transfer/build`, { to: need(f.to, 'to'), amount: need(f.amount, 'amount'), ...(f.token ? { token: f.token } : {}) }); break;
+  case 'wallets children': await req('GET', `/v1/wallets/${need(f.id, 'id')}/children`); break;
+  case 'wallets link': await req('POST', `/v1/wallets/${need(f.id, 'id')}/children`, { wallet_id: need(f.child, 'child') }); break;
+  case 'wallets unlink': await req('DELETE', `/v1/wallets/${need(f.id, 'id')}/children/${need(f.child, 'child')}`); break;
+  case 'vaults list': {
+    const q = new URLSearchParams();
+    for (const k of ['q', 'purpose', 'name', 'limit', 'offset']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/vaults${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'vaults create': await req('POST', '/v1/vaults', { name: need(f.name, 'name'), ...(f.purpose ? { purpose: f.purpose } : {}) }); break;
+  case 'vaults update': await req('PATCH', `/v1/vaults/${need(f.id, 'id')}`, {
+    ...(f.name !== undefined ? { name: f.name } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'vaults audit': {
+    const q = new URLSearchParams();
+    for (const k of ['limit', 'offset']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/vaults/${need(f.id, 'id')}/audit${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'vaults items': await req('GET', `/v1/vaults/${need(f.id, 'id')}/items`); break;
+  case 'vaults put': await req('PUT', `/v1/vaults/${need(f.id, 'id')}/items/${encodeURIComponent(need(f.name, 'name'))}`, { value: need(f.value, 'value'), ...(f.note !== undefined ? { note: f.note } : {}) }); break;
+  case 'vaults get': await req('GET', `/v1/vaults/${need(f.id, 'id')}/items/${encodeURIComponent(need(f.name, 'name'))}`); break;
+  case 'families list': {
+    const q = new URLSearchParams();
+    for (const k of ['q', 'purpose', 'limit', 'offset']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/hd-families${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'families create': await req('POST', '/v1/hd-families', {
+    ...(f.label ? { label: f.label } : {}),
+    ...(f.purpose ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'families get': await req('GET', `/v1/hd-families/${need(f.id, 'id')}`); break;
+  case 'families update': await req('PATCH', `/v1/hd-families/${need(f.id, 'id')}`, {
+    ...(f.label !== undefined ? { label: f.label } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'families child': await req('POST', `/v1/hd-families/${need(f.id, 'id')}/children`, {
+    ...(f.label ? { label: f.label } : {}),
+    ...(f.purpose ? { purpose: f.purpose } : {}),
+    ...(f.network ? { network: f.network } : {}),
+  }); break;
+  case 'families audit': {
+    const q = new URLSearchParams();
+    for (const k of ['limit', 'offset']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/hd-families/${need(f.id, 'id')}/audit${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'keys list': await req('GET', '/v1/api-keys'); break;
+  case 'keys mint': await req('POST', '/v1/api-keys', { name: f.name || 'Secret key', kind: f.kind || 'secret', mode: f.mode || 'test', ...(f.sandbox_id ? { sandbox_id: f.sandbox_id } : {}) }); break;
+  case 'keys revoke': await req('DELETE', `/v1/api-keys/${need(f.id, 'id')}`); break;
+  case 'sandbox services': await req('GET', '/v1/sandbox/services'); break;
+  case 'sandbox list': {
+    const q = new URLSearchParams();
+    for (const k of ['q', 'purpose', 'limit', 'offset']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/sandbox/sandboxes${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'sandbox create': await req('POST', '/v1/sandbox/sandboxes', { name: need(f.name, 'name'), ...(f.purpose ? { purpose: f.purpose } : {}) }); break;
+  case 'sandbox update': await req('PATCH', `/v1/sandbox/sandboxes/${need(f.id, 'id')}`, {
+    ...(f.name !== undefined ? { name: f.name } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'sandbox instance': await req('POST', `/v1/sandbox/sandboxes/${need(f.sandbox, 'sandbox')}/instances`, { service: need(f.service, 'service'), name: need(f.name, 'name'), ...(f.purpose ? { purpose: f.purpose } : {}) }); break;
+  case 'sandbox instance-update': await req('PATCH', `/v1/sandbox/sandboxes/${need(f.sandbox, 'sandbox')}/instances/${need(f.instance, 'instance')}`, {
+    ...(f.name !== undefined ? { name: f.name } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'sandbox battery': await req('POST', `/v1/sandbox/sandboxes/${need(f.sandbox, 'sandbox')}/instances/${need(f.instance, 'instance')}/battery`, {}); break;
+  case 'compute catalog': await req('GET', '/v1/compute/catalog'); break;
+  case 'compute list': {
+    const q = new URLSearchParams();
+    for (const k of ['q', 'purpose', 'limit', 'offset']) if (f[k]) q.set(k, f[k]);
+    const qs = q.toString();
+    await req('GET', `/v1/compute/instances${qs ? '?' + qs : ''}`);
+    break;
+  }
+  case 'compute create': await req('POST', '/v1/compute/instances', {
+    name: need(f.name, 'name'),
+    ...(f.size ? { size: f.size } : {}),
+    ...(f.image ? { image: f.image } : {}),
+    ...(f.region ? { region: f.region } : {}),
+    ...(f.purpose ? { purpose: f.purpose } : {}),
+    ...(f.profile ? { profile: f.profile } : {}),
+    ...(f.envelope ? { envelope: JSON.parse(f.envelope) } : {}),
+    ...(f.interval || f.label ? { daemon: { ...(f.interval ? { interval_ms: Number(f.interval) } : {}), ...(f.label ? { label: f.label } : {}) } } : {}),
+  }); break;
+  case 'compute update': await req('PATCH', `/v1/compute/instances/${need(f.id, 'id')}`, {
+    ...(f.name !== undefined ? { name: f.name } : {}),
+    ...(f.purpose !== undefined ? { purpose: f.purpose } : {}),
+  }); break;
+  case 'compute get': await req('GET', `/v1/compute/instances/${need(f.id, 'id')}`); break;
+  case 'compute run': await req('POST', `/v1/compute/instances/${need(f.id, 'id')}/run`, {
+    ...(f.workload ? { workload: f.workload } : {}),
+    ...(f.args ? { args: JSON.parse(f.args) } : {}),
+    ...(f.code ? { code: f.code } : {}),
+  }); break;
+  case 'compute chain': await req('GET', `/v1/compute/instances/${need(f.id, 'id')}/chain`); break;
+  case 'compute destroy': await req('DELETE', `/v1/compute/instances/${need(f.id, 'id')}`, { confirm: 'DELETE' }); break;
+  case 'compute start': await req('POST', `/v1/compute/instances/${need(f.id, 'id')}/start`, {}); break;
+  case 'compute stop': await req('POST', `/v1/compute/instances/${need(f.id, 'id')}/stop`, {}); break;
+  case 'compute restart': await req('POST', `/v1/compute/instances/${need(f.id, 'id')}/restart`, {}); break;
+  case 'compute state': await req('GET', `/v1/compute/instances/${need(f.id, 'id')}/state`); break;
+  case 'compute logs': await req('GET', `/v1/compute/instances/${need(f.id, 'id')}/logs?lines=${f.lines || 100}`); break;
+  case 'compute schedule': await req('POST', `/v1/compute/instances/${need(f.id, 'id')}/schedule`, {
+    every_seconds: Number(need(f.every, 'every')),
+    ...(f.workload ? { workload: f.workload } : {}),
+    ...(f.args ? { args: JSON.parse(f.args) } : {}),
+    ...(f.code ? { code: f.code } : {}),
+  }); break;
+  case 'compute unschedule': await req('DELETE', `/v1/compute/instances/${need(f.id, 'id')}/schedule`, {}); break;
+  case 'keeper status': await req('GET', '/v1/keeper/status'); break;
+  case 'keeper episodes': await req('GET', '/v1/keeper/episodes'); break;
+  case 'keeper check': await req('POST', '/v1/keeper/check', {}); break;
+  case 'bvm catalog': await req('GET', '/v1/bvm/catalog'); break;
+  case 'bvm machines': await req('GET', '/v1/bvm/machines'); break;
+  case 'bvm create': await req('POST', '/v1/bvm/machines', {
+    name: need(f.name, 'name'),
+    ...(f.size ? { size: f.size } : {}),
+    ...(f.image ? { image: f.image } : {}),
+    ...(f.region ? { region: f.region } : {}),
+  }); break;
+  case 'bvm run': await req('POST', `/v1/bvm/machines/${need(f.id, 'id')}/run`, {
+    workload: need(f.workload, 'workload'),
+    ...(f.args ? { args: JSON.parse(f.args) } : {}),
+    ...(f.code ? { code: f.code } : {}),
+  }); break;
+  case 'bvm verify': await req('POST', `/v1/bvm/machines/${need(f.id, 'id')}/verify-run`, { seq: Number(need(f.seq, 'seq')) }); break;
+  case 'bvm chain': await req('GET', `/v1/bvm/machines/${need(f.id, 'id')}/chain`); break;
+  case 'bvm destroy': await req('DELETE', `/v1/bvm/machines/${need(f.id, 'id')}`, { confirm: 'DELETE' }); break;
+  case 'card account': await reqCard('/v1/cards/account.png', f.out || 'coffer-account-card.png'); break;
+  case 'card usage': await reqCard('/v1/cards/usage.png', f.out || 'coffer-usage-card.png'); break;
+  case 'card wallet': await reqCard(`/v1/cards/wallet/${need(f.id, 'id')}.png`, f.out || 'coffer-wallet-card.png'); break;
+  case 'card family': await reqCard(`/v1/cards/family/${need(f.id, 'id')}.png`, f.out || 'coffer-family-card.png'); break;
+  case 'mcp list': await mcp('tools/list'); break;
+  case 'mcp call': await mcp('tools/call', { name: need(f.tool, 'tool'), arguments: JSON.parse(f.args || '{}') }); break;
+  default:
+    console.log(`Coffer CLI — usage:
+  node coffer.mjs signup --name <name>
+  node coffer.mjs pricing | usage
+  node coffer.mjs wallets list|create|get|update|batch-update|export|balance|transfer-quote|transfer-build|children|link|unlink
+          (list: --q searches label/purpose/address/id; --purpose/--label/--network/--type filter;
+           create: --type + per-type flags + --label/--purpose; update: --id --label/--purpose;
+           batch-update: --ids wal_a,wal_b [--label ..] [--purpose ..];
+           export: --id — the owner's key export for outside signers like the Solana CLI;
+           nested takes --policy '<json>'; transfer: --to --amount [--token])
+  node coffer.mjs vaults list|create|update|audit|items|put|get
+          (list: [--q ..] [--purpose ..] [--name ..]; create: --name [--purpose ..];
+           update: --id [--name ..] [--purpose ..]; audit: --id; put: --id --name --value [--note ..])
+  node coffer.mjs families list|create|get|update|child|audit
+          (list: [--q ..] [--purpose ..]; create: [--label ..] [--purpose ..];
+           update: --id [--label ..] [--purpose ..]; child: --id [--label ..] [--purpose ..] [--network ..]; audit: --id)
+  node coffer.mjs keys list|mint|revoke              (mint: --kind secret|publishable --mode test|live)
+  node coffer.mjs sandbox services|list|create|update|instance|instance-update|battery
+          (create: --name [--purpose ..]; update: --id [--name ..] [--purpose ..];
+           instance-update: --sandbox .. --instance .. [--name ..] [--purpose ..])
+  node coffer.mjs compute catalog|list|create|get|update|run|chain|destroy|start|stop|restart|state|logs|schedule|unschedule
+          (list: [--q ..] [--purpose ..];
+           create: --name [--size nano|micro|standard|large] [--image node-20|wasm-kernel|daemon-node] [--region iron-01] [--purpose ..]
+                   [--profile agent-worker|trader|app-backend|watcher|chain-infra] [--envelope '<json>']
+                   (trader requires --envelope {"size_cap":N,"exposure_cap":N,"day_loss_stop":N};
+                    app-backend/watcher/chain-infra on invoke images take a schedule — set it with compute schedule);
+           update: --id [--name ..] [--purpose ..];
+           test keys create SIMULATED instances, live keys create real ones on the house fleet;
+           run: --workload hash-kernel|matrix-kernel|custom [--args '<json>'] [--code '<js source>'])
+  node coffer.mjs keeper status|episodes|check
+  node coffer.mjs bvm catalog|machines|create|run|verify|chain|destroy
+          (status: your instances with their keeping class (up/hung/down/held/paged-up), heart and brain last decision;
+           episodes: the episode record from your instances' receipt chains; check: a fresh look, receipted in your audit trail)
+  node coffer.mjs card account|usage|wallet|family  (rendered PNG of your own data; wallet: --id wal_...; family: --id fam_...; [--out file.png])
+  node coffer.mjs mcp list|call
+  node coffer.mjs account | account overview | account export [--audit-limit N] | account bind-recovery --address <solana> | account unbind-recovery
+                  | account rotate-key | account recover-challenge --account <acc>
+                  | account recover --account <acc> --challenge <rch> --signature <base58|base64>
+Set COFFER_KEY to your account key (from signup). Docs: ${BASE}/docs · Index: ${BASE}/llms.txt`);
+}

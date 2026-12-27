@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coffer — Dashboard</title>
+<style>
+  :root{--ink:#1a1f36;--mut:#697386;--line:#e3e8ee;--bg:#f6f9fc;--acc:#635bff;--amber:#b7791f;--amberbg:#fef3c7;--ok:#067647;--bad:#b42318}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.5 -apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  .banner{background:var(--amberbg);color:#7a4d00;text-align:center;padding:7px 12px;font-size:13px;border-bottom:1px solid #f0d48a}
+  .layout{display:flex;min-height:100vh}
+  nav{width:228px;background:#fff;border-right:1px solid var(--line);padding:14px 10px;flex:none;position:relative}
+  nav .biz{font-weight:700;font-size:15px;padding:6px 10px;cursor:pointer;border-radius:6px;width:100%;text-align:left;background:none;border:0;color:var(--ink)}
+  nav .biz:hover{background:var(--bg)} nav .biz small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+  nav a{display:flex;gap:8px;align-items:center;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px;cursor:pointer}
+  nav a:hover{background:var(--bg)} nav a.on{background:#eef0ff;color:var(--acc);font-weight:600}
+  nav h5{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:16px 10px 4px}
+  nav .foot{position:absolute;bottom:12px;left:10px;color:var(--mut);font-size:12px}
+  main{flex:1;padding:26px 34px;max-width:1060px}
+  h1{font-size:24px;margin:0 0 4px} .sub{color:var(--mut);margin:0 0 18px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .sp{flex:1}
+  button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:7px 14px;font-size:13px;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.small{padding:3px 9px;font-size:12px}
+  button.danger{background:#fff;color:var(--bad);border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+  th{color:var(--mut);font-weight:600;background:#fbfcfe}
+  .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 14px}
+  .fam{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--mut)}
+  .pill.live{color:var(--ok);border-color:#a6f4c5;background:#ecfdf3}
+  .pill.warn{color:var(--amber);border-color:#f0d48a;background:#fffaeb}
+  .menu{position:absolute;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 32px rgba(26,31,54,.16);padding:6px;min-width:250px;z-index:50}
+  .menu button{display:block;width:100%;background:none;color:var(--ink);text-align:left;padding:7px 10px;border-radius:5px;font-size:13px}
+  .menu button:hover{background:var(--bg)} .menu hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+  .menu .hd{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:5px 10px 2px}
+  .toggle{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .toggle button{background:#fff;color:var(--mut);border-radius:0;padding:6px 16px}
+  .toggle button.on{background:var(--acc);color:#fff}
+  input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;width:100%;background:#fff;color:var(--ink)}
+  label{font-size:12px;color:var(--mut);display:block;margin:0 0 4px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .note{background:#eef4ff;border:1px solid #c7d7fe;border-radius:8px;padding:10px 14px;font-size:13px;margin:0 0 14px;word-break:break-all}
+  .err{background:#fef3f2;border-color:#fecdca;color:var(--bad)}
+  pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);border-radius:6px;padding:8px;max-height:220px;overflow:auto}
+  @media(max-width:760px){nav{display:none} main{padding:18px}}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<div class="layout">
+  <nav>
+    <button class="biz" id="bizBtn">Coffer<small id="ctxName">Live account</small></button>
+    <div id="bizMenu"></div>
+    <a data-view="services" class="on">⌂&nbsp; Home</a>
+    <a data-view="services">▦&nbsp; Balances</a>
+    <a data-view="services">⇄&nbsp; Transactions</a>
+    <a data-view="services">☺&nbsp; Customers</a>
+    <a data-view="services">▤&nbsp; Product catalog</a>
+    <a data-view="services" id="navServices">⬡&nbsp; Sandbox services</a>
+    <h5>Shortcuts</h5>
+    <a data-view="keys">⚿&nbsp; API keys</a>
+    <a data-view="sandboxes">⬡&nbsp; Manage sandboxes</a>
+    <h5>Products</h5>
+    <a data-view="services">Payments</a>
+    <a data-view="services">Billing</a>
+    <a data-view="services">Reporting</a>
+    <a data-view="services">Apps</a>
+    <a data-view="services">More</a>
+    <div class="foot">Developers · Coffer API<br><span class="mono" id="keyHint"></span></div>
+  </nav>
+  <main>
+    <div class="row">
+      <div><h1 id="title">Services</h1><p class="sub" id="subtitle"></p></div>
+      <div class="sp"></div>
+      <div class="toggle" id="modeToggle">
+        <button id="tgLive">Live</button><button id="tgTest">Sandbox</button>
+      </div>
+    </div>
+    <div id="flash"></div>
+    <div id="view"></div>
+    <p style="color:var(--mut);font-size:12px;margin-top:26px">Live is the product — real wallets, vaults, money movement, cards and trade through Coffer. Sandboxes are test twins of the live services: developers and agents test the same flows here, then flip to live keys and the same code moves real money. Coffer signs inside Coffer under each wallet’s policy — keys never leave Coffer; the owner can also export and sign. Pricing: 10,000 free requests/month, then $0.25 per 1,000; liveCharging is off.</p>
+  </main>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let master=localStorage.getItem('coffer_master')||'';
+let ctx=localStorage.getItem('coffer_ctx')||'live'; // 'live' | 'test' | sandbox id
+let view='services';
+let SERVICES=[], SANDBOXES=[], KEYS=[];
+function saveCtx(){localStorage.setItem('coffer_ctx',ctx)}
+async function api(method,path,body){
+  const r=await fetch(path,{method,headers:{'content-type':'application/json',authorization:'Bearer '+master},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){const k=prompt('Your Coffer account key (sk_wal_… from signup):');if(k){master=k.trim();localStorage.setItem('coffer_master',master);return api(method,path,body)}}
+  if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
+  return j;
+}
+function flash(html,err){$('#flash').innerHTML=html?`<div class="note${err?' err':''}">${html}</div>`:''}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function ctxSandbox(){return SANDBOXES.find(s=>s.id===ctx)||null}
+function ctxLabel(){if(ctx==='live')return 'Live account';if(ctx==='test')return 'Test mode';const s=ctxSandbox();return s?('Sandbox · '+s.name):'Test mode'}
+function mode(){return ctx==='live'?'live':'test'}
+async function load(){
+  [SERVICES,SANDBOXES,KEYS]=await Promise.all([
+    api('GET','/v1/sandbox/services').then(j=>j.services),
+    api('GET','/v1/sandbox/sandboxes').then(j=>j.sandboxes),
+    api('GET','/v1/api-keys').then(j=>j.keys),
+  ]);
+  render();
+}
+function render(){
+  $('#ctxName').textContent=ctxLabel();
+  $('#keyHint').textContent=master?('account key '+master.slice(0,10)+'…'):'no key set';
+  $('#tgLive').className=ctx==='live'?'on':''; $('#tgTest').className=ctx!=='live'?'on':'';
+  $('#banner').innerHTML=ctx==='live'?'':'<div class="banner">You\'re testing in a sandbox. Changes you make here don\'t move real money or affect real customers.</div>';
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.view===view));
+  $('#title').textContent=view==='keys'?'API keys':view==='sandboxes'?'Sandboxes':'Services';
+  $('#subtitle').textContent=view==='keys'
+    ? (mode()==='live'?'Live keys move real money on-chain.':'Test keys work against your sandboxes and nothing live.')
+    : view==='sandboxes'?'One live account, many sandboxes. Each sandbox is its own environment — its own test keys, seeded state, and specs.'
+    : (ctx==='live'?'The live Coffer services. Every one has a sandbox twin for testing before you go live.':'Testing the live services — same API shape, no real money. Create an instance, run its battery, promote the same spec to live.');
+  if(view==='services')renderServices(); else if(view==='keys')renderKeys(); else renderSandboxes();
+}
+function statusPill(s){const live=s.startsWith('live');return `<span class="pill ${live?'live':'warn'}">${esc(s)}</span>`}
+function renderServices(){
+  const sb=ctxSandbox();
+  let h='';
+  const fams=[...new Set(SERVICES.map(s=>s.family))];
+  // Readiness at a glance: how much of the catalog can actually be
+  // tested end to end today, counted from the catalog's own flags —
+  // never a typed-in number.
+  if(ctx==='live'){
+    h+=`<div class="card" id="depCard"><div class="row"><h3 style="margin:0">Recent deposits</h3><div class="sp"></div><button class="ghost small" id="depRefresh">Refresh</button></div>
+    <div style="color:var(--mut);font-size:12px;margin:6px 0 4px">Money in, as Coffer detects it. Every arrival chains as deposit.detected — and is POSTed to your webhook at detection time when one is registered below.</div>
+    <div id="depHost">Loading…</div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Deposit webhook URL</label><input id="depUrl" placeholder="https://your-server.example/coffer-deposits"></div>
+      <div><label>Signing — hybrid (SHA-256 digest + ML-DSA-65), no shared secret</label><div style="color:var(--mut);font-size:12px;padding-top:6px">Deliveries are signed with your account keypair; verify them against the public key shown after saving (also at GET /v1/account/notifications). There is no secret to set — the old secret-header shape was retired 2026-12-24.</div></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="depSave">Save webhook</button><button class="ghost" id="depClear">Clear webhook</button><span id="depState" style="color:var(--mut);font-size:12px"></span></div></div>`;
+  }
+  const offered=SERVICES.filter(s=>s.sandbox.offered);
+  const wired=offered.filter(s=>s.sandbox.battery_wired);
+  const famsFull=fams.filter(f=>{const fs=SERVICES.filter(x=>x.family===f&&x.sandbox.offered);return fs.length&&fs.every(x=>x.sandbox.battery_wired)}).length;
+  h+=`<div class="card"><div class="row"><strong>Test readiness</strong><span class="pill ${wired.length===offered.length?'live':'warn'}">${wired.length} of ${offered.length} sandbox services have a wired battery</span><div class="sp"></div><span style="color:var(--mut)">${famsFull} of ${fams.length} families fully wired · ${wired.length===offered.length?'every offered service can be tested end to end — pick one below and run its battery':'the rest are labeled in plain sight below'}</span></div></div>`;
+  for(const f of fams){
+    const fs=SERVICES.filter(x=>x.family===f&&x.sandbox.offered);
+    const fw=fs.filter(x=>x.sandbox.battery_wired).length;
+    h+=`<div class="fam">${esc(f)}${fs.length?` <span style="color:var(--mut);font-weight:400">— ${fw}/${fs.length} batteries wired</span>`:''}</div>`;
+    for(const s of SERVICES.filter(x=>x.family===f)){
+      h+=`<div class="card"><div class="row"><strong>${esc(s.name.replace(/ Sandbox$/,''))}</strong>${statusPill(s.live.status)}<div class="sp"></div>${s.sandbox.offered?`<span class="pill">${s.sandbox.battery_wired?'battery: '+esc(s.sandbox.battery_suite):'battery not yet wired'}</span>`:'<span class="pill warn">no sandbox — no live service yet</span>'}</div>
+      <div style="color:var(--mut);margin-top:4px">${esc(s.summary)}</div>
+      <div style="margin-top:6px"><b>Live:</b> ${esc(s.live.door)}</div>
+      ${s.sandbox.offered?`<div style="margin-top:2px"><b>Sandbox twin:</b> ${esc(s.sandbox.lifecycle)}${s.sandbox.battery_note?' — '+esc(s.sandbox.battery_note):''}</div><div class="row" style="margin-top:8px"><button class="ghost small" data-test-service="${esc(s.id)}">Test this service →</button><span style="color:var(--mut);font-size:12px">creates an instance in a sandbox, pre-filled with this service</span></div>`:`<div style="margin-top:2px;color:var(--mut)">${esc(s.sandbox.note)}</div>`}
+      </div>`;
+    }
+  }
+  if(ctx!=='live'){
+    h+=`<div class="card" id="instCard"><div class="row"><h3 style="margin:0">Instances ${sb?'in “'+esc(sb.name)+'"':'(pick a sandbox)'}</h3><div class="sp"></div><button class="ghost small" id="iRefresh">Refresh instances</button></div><div style="color:var(--mut);font-size:12px;margin:6px 0 4px">Battery verdicts and certificates land on read-back — refresh to see the latest run state.</div><div id="instHost">Loading…</div>
+    <div class="grid" style="margin-top:12px">
+      <div><label>Service</label><select id="iService">${SERVICES.filter(s=>s.sandbox.offered).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>
+      <div><label>Name</label><input id="iName" placeholder="My test instance"></div>
+      <div><label>Seed</label><select id="iSeed"><option>pristine</option><option>copy</option><option>filecopy</option></select></div>
+      ${sb?'':`<div><label>Sandbox</label><select id="iSandbox">${SANDBOXES.filter(s=>s.status==='active').map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></div>`}
+      <div><label>Spec (JSON)</label><textarea id="iSpec" rows="2">{}</textarea></div>
+      <div><label>Limits (JSON)</label><textarea id="iLimits" rows="2">{}</textarea></div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="iCreate">Create instance</button></div></div>`;
+  }
+  $('#view').innerHTML=h;
+  if(ctx==='live'){loadDeposits();$('#depSave').onclick=saveDepositWebhook;$('#depClear').onclick=clearDepositWebhook;const dr=$('#depRefresh');if(dr)dr.onclick=()=>loadDeposits()}
+  document.querySelectorAll('[data-test-service]').forEach(b=>b.onclick=()=>testService(b.dataset.testService));
+  if(ctx!=='live'){loadInstances();$('#iCreate').onclick=createInstance;const rf=$('#iRefresh');if(rf)rf.onclick=()=>loadInstances()}
+}
+async function loadDeposits(){
+  const host=$('#depHost');if(!host)return;
+  try{
+    const j=await api('GET','/v1/account/notifications?limit=15');
+    const st=$('#depState');if(st)st.textContent=j.webhook.registered?('webhook registered: '+j.webhook.url+' · signed ML-DSA-65, key gen '+(j.webhook.webhook_key_generation||'—')+' · verify with '+(j.webhook.webhook_public_key_fingerprint||'the published public key')):'no webhook registered — deposits chain and show here, but nothing is pushed out';
+    const du=$('#depUrl');if(du&&j.webhook.url&&!du.value)du.value=j.webhook.url;
+    if(!j.deposits.length){host.innerHTML='<span style="color:var(--mut)">No deposits detected yet. Fund any wallet (its deposit link) and the arrival lands here on the next sync or the minute sweep.</span>';return}
+    host.innerHTML=j.deposits.map(d=>`<div style="border-top:1px solid var(--line);padding:8px 0">
+      <div class="row"><strong>${esc(d.asset==='SOL'?'SOL':(d.mint?'token':'SOL'))}</strong><span class="mono">${esc(d.amount)} raw${d.decimals!==null&&d.decimals!==undefined?' · '+esc(d.decimals)+' decimals':''}</span><span class="pill ${d.notification&&d.notification.status==='delivered'?'live':''}">${esc(d.notification?d.notification.status:'—')}</span><div class="sp"></div><span style="color:var(--mut);font-size:12px">${new Date(d.ts).toLocaleString()}</span></div>
+      <div class="mono" style="color:var(--mut)">wallet ${esc(d.wallet_id)} · sig ${esc(String(d.signature||'').slice(0,24))}…${d.mint?' · mint '+esc(String(d.mint).slice(0,12))+'…':''}</div>
+    </div>`).join('');
+  }catch(e){host.innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'}
+}
+async function saveDepositWebhook(){
+  try{
+    const url=$('#depUrl').value.trim();if(!url)throw new Error('enter the webhook URL first');
+    const body={url};
+    await api('POST','/v1/account/notifications',body);
+    flash('Deposit webhook saved — the next detected deposit is POSTed there, and the delivery is chained.');
+    loadDeposits();
+  }catch(e){flash(esc(e.message),1)}
+}
+async function clearDepositWebhook(){
+  try{await api('POST','/v1/account/notifications',{url:null});flash('Deposit webhook cleared. Deposits still chain as deposit.detected and show in the feed.');loadDeposits()}catch(e){flash(esc(e.message),1)}
+}
+// One-click path from a catalog card to a testable instance: switch
+// into a sandbox (creating the context, never a silent no-op), render
+// the instance form with this service pre-selected, and put the
+// cursor where the next action is — the instance name.
+function testService(id){
+  const active=SANDBOXES.filter(s=>s.status==='active');
+  if(!active.length){view='sandboxes';render();flash('Create a sandbox first — each sandbox is its own test environment, then this service gets an instance in it.');return}
+  if(ctx==='live'||!ctxSandbox()){ctx=active[0].id;saveCtx()}
+  render();
+  const sel=$('#iService');if(sel)sel.value=id;
+  const card=$('#instCard');if(card)card.scrollIntoView({behavior:'smooth',block:'start'});
+  const name=$('#iName');if(name)name.focus();
+  flash(`Testing <b>${esc((SERVICES.find(s=>s.id===id)||{}).name||id)}</b> in sandbox “${esc(ctxLabel().replace(/^Sandbox · /,''))}” — name the instance and create it, then run its battery.`);
+}
+async function targetSandboxId(){const sb=ctxSandbox();if(sb)return sb.id;const el=$('#iSandbox');return el?el.value:null}
+async function loadInstances(){
+  const id=await targetSandboxId();const host=$('#instHost');if(!host)return;
+  if(!id){host.innerHTML='No active sandbox yet — create one from the account menu.';return}
+  const j=await api('GET',`/v1/sandbox/sandboxes/${id}/instances`);
+  if(!j.instances.length){host.innerHTML='<span style="color:var(--mut)">No instances yet.</span>';return}
+  host.innerHTML=j.instances.map(i=>`<div style="border-top:1px solid var(--line);padding:10px 0">
+    <div class="row"><strong>${esc(i.name)}</strong><span class="pill">${esc(i.service)}</span><span class="pill">${esc(i.status)}</span><div class="sp"></div>
+    ${i.status!=='archived'&&i.status!=='destroyed'?`${i.battery_wired?`<button class="ghost small" data-act="battery" data-id="${i.id}">Run battery</button>`:`<span class="pill warn">battery not yet wired — spec/seed only</span>`}<button class="ghost small" data-act="archive" data-id="${i.id}">Archive</button><button class="ghost small" data-act="promote" data-id="${i.id}">Promote to live →</button><button class="danger small" data-act="destroy" data-id="${i.id}">Destroy</button>`:''}</div>
+    <div class="mono" style="color:var(--mut)">seed ${esc(i.seed)} · run ${esc(i.run_id||'—')} · cert ${esc(i.certificate_id||'—')}${i.battery_wired&&i.battery_suite?` · battery: ${esc(i.battery_suite)}`:''}</div>
+    ${i.battery?`<pre>${esc(JSON.stringify(i.battery,null,1)).slice(0,1500)}</pre>`:''}
+  </div>`).join('');
+  host.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>instanceAct(id,b.dataset));
+}
+async function instanceAct(sbId,d){
+  try{
+    if(d.act==='destroy'){await api('DELETE',`/v1/sandbox/sandboxes/${sbId}/instances/${d.id}`);flash('Instance destroyed.')}
+    else if(d.act==='promote'){
+      const j=await api('POST',`/v1/sandbox/sandboxes/${sbId}/instances/${d.id}/promote`);
+      flash(`<b>Promoted — same spec, live mode.</b><br>${esc(j.how)}<br><span class="mono">${esc(JSON.stringify(j.promoted.spec))}</span><br>Live door: ${esc(j.live.door)} (${esc(j.live.status)})`);
+      return;
+    } else {
+      const j=await api('POST',`/v1/sandbox/sandboxes/${sbId}/instances/${d.id}/${d.act}`);
+      flash(d.act==='battery'?esc(j.note||'Battery started — the verdict lands on read-back. Use Refresh instances in a moment to see the run, certificate and verdict.'):'Instance archived.');
+    }
+    loadInstances();
+  }catch(e){flash(esc(e.message),1)}
+}
+async function createInstance(){
+  try{
+    const id=await targetSandboxId();if(!id)throw new Error('create a sandbox first');
+    const spec=JSON.parse($('#iSpec').value||'{}'),limits=JSON.parse($('#iLimits').value||'{}');
+    const j=await api('POST',`/v1/sandbox/sandboxes/${id}/instances`,{service:$('#iService').value,name:$('#iName').value||undefined,seed:$('#iSeed').value,spec,limits});
+    flash(`Instance created (${esc(j.instance.id)})${j.battery_note?' — '+esc(j.battery_note):''}`);loadInstances();
+  }catch(e){flash(esc(e.message),1)}
+}
+function renderKeys(){
+  const m=mode();
+  const mine=KEYS.filter(k=>k.mode===m&&!k.revoked&&(m==='live'||!ctxSandbox()||k.sandbox_id===ctx||k.sandbox_id===null));
+  const pk=mine.find(k=>k.kind==='publishable');
+  let h=`<div class="row"><div class="sp"></div><span style="color:var(--mut)">Publishable key</span><span class="mono">${pk?esc(pk.key_secret):'— none yet —'}</span>
+  <button id="mkPk" class="ghost">+ Publishable key</button><button id="mkSk">+ Create secret key</button></div>
+  <p style="color:var(--mut)"><b>Secret keys</b> · Access policies · Suspicious API activity</p>
+  <div class="note">Standard and restricted keys are unified as secret keys — one type covering the full range of permissions and API access. ${m==='test'?'Test keys only serve sandbox routes; live routes refuse them.':'Live keys move real money on-chain — Coffer signs under policy in-house; keys never leave Coffer.'}</div>`;
+  h+= mine.filter(k=>k.kind==='secret').length?`<table><tr><th>Name</th><th>Key secret</th><th>Permissions</th><th>Access policy</th><th>Last used</th><th>Created date</th><th></th></tr>${mine.filter(k=>k.kind==='secret').map(k=>`<tr><td>${esc(k.name)}</td><td class="mono">${esc(k.key_secret)}</td><td>${esc(k.permissions)}</td><td>${esc(k.access_policy)}</td><td>${k.last_used?new Date(k.last_used).toLocaleDateString():'—'}</td><td>${new Date(k.created_at).toLocaleDateString()}</td><td><button class="danger small" data-revoke="${k.id}">Revoke</button></td></tr>`).join('')}</table>`:'<p style="color:var(--mut)">No secret keys in this mode yet.</p>';
+  $('#view').innerHTML=h;
+  $('#mkSk').onclick=()=>mintKey('secret');$('#mkPk').onclick=()=>mintKey('publishable');
+  document.querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{await api('DELETE','/v1/api-keys/'+b.dataset.revoke);flash('Key revoked.');load()});
+}
+async function mintKey(kind){
+  const name=prompt((kind==='secret'?'Secret':'Publishable')+' key name:','Secret key');if(name===null)return;
+  try{
+    const body={name,kind,mode:mode()};
+    const sb=ctxSandbox();if(sb&&kind==='secret')body.sandbox_id=sb.id;
+    const j=await api('POST','/v1/api-keys',body);
+    flash(`<b>Key created — shown once, store it now:</b><br><span class="mono">${esc(j.api_key)}</span>`);load();
+  }catch(e){flash(esc(e.message),1)}
+}
+function renderSandboxes(){
+  let h=`<div class="row"><button id="newSb">+ Create sandbox</button></div><div style="height:12px"></div>`;
+  h+=SANDBOXES.length?`<table><tr><th>Name</th><th>Status</th><th>Battery door</th><th>Created</th><th></th></tr>${SANDBOXES.map(s=>`<tr><td><b>${esc(s.name)}</b><br><span class="mono" style="color:var(--mut)">${esc(s.id)}</span></td><td>${esc(s.status)}</td><td>${s.door_key_provisioned?'provisioned':'not provisioned'}</td><td>${new Date(s.created_at).toLocaleDateString()}</td><td class="row"><button class="ghost small" data-sw="${s.id}">Switch</button><button class="ghost small" data-rn="${s.id}">Rename</button>${s.status==='active'?`<button class="ghost small" data-ar="${s.id}">Archive</button>`:''}<button class="danger small" data-de="${s.id}">Destroy</button></td></tr>`).join('')}</table>`:'<p style="color:var(--mut)">No sandboxes yet. Create one — you can have many, each with its own keys and specs.</p>';
+  $('#view').innerHTML=h;
+  $('#newSb').onclick=createSandbox;
+  document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{ctx=b.dataset.sw;saveCtx();render()});
+  document.querySelectorAll('[data-rn]').forEach(b=>b.onclick=async()=>{const n=prompt('New name:');if(n){await api('PATCH','/v1/sandbox/sandboxes/'+b.dataset.rn,{name:n});load()}});
+  document.querySelectorAll('[data-ar]').forEach(b=>b.onclick=async()=>{await api('POST','/v1/sandbox/sandboxes/'+b.dataset.ar+'/archive');if(ctx===b.dataset.ar){ctx='live';saveCtx()}load()});
+  document.querySelectorAll('[data-de]').forEach(b=>b.onclick=async()=>{if(confirm('Destroy this sandbox and its instances?')){await api('DELETE','/v1/sandbox/sandboxes/'+b.dataset.de);if(ctx===b.dataset.de){ctx='live';saveCtx()}load()}});
+}
+async function createSandbox(){
+  const name=prompt('Sandbox name:','My sandbox');if(!name)return;
+  try{const j=await api('POST','/v1/sandbox/sandboxes',{name});ctx=j.sandbox.id;saveCtx();flash(`Sandbox “${esc(name)}” created${j.sandbox.door_key_provisioned?'':' — battery door key not provisioned; batteries will report unavailable'}.`);await load()}catch(e){flash(esc(e.message),1)}
+}
+// account menu (Stripe shape)
+$('#bizBtn').onclick=()=>{
+  const host=$('#bizMenu');
+  if(host.innerHTML){host.innerHTML='';return}
+  host.innerHTML=`<div class="menu" style="top:64px;left:10px">
+    <div class="hd">Switch sandbox</div>
+    <button data-m="live">● Live account ${ctx==='live'?'✓':''}</button>
+    <button data-m="test">○ Test mode ${ctx==='test'?'✓':''}</button>
+    ${SANDBOXES.filter(s=>s.status==='active').map(s=>`<button data-m="${s.id}">⬡ ${esc(s.name)} ${ctx===s.id?'✓':''}</button>`).join('')}
+    <hr><button data-m="create">+ Create sandbox</button>
+    <button data-m="manage">Manage sandboxes</button>
+    <button data-m="newkey">Create · Secret key</button>
+    ${ctx!=='live'?'<button data-m="exit">Exit sandbox → Live</button>':''}
+  </div>`;
+  host.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const m=b.dataset.m;host.innerHTML='';
+    if(m==='create')createSandbox();
+    else if(m==='manage'){view='sandboxes';render()}
+    else if(m==='newkey'){view='keys';render();mintKey('secret')}
+    else if(m==='exit'){ctx='live';saveCtx();render()}
+    else{ctx=m;saveCtx();render()}
+  });
+};
+$('#tgLive').onclick=()=>{ctx='live';saveCtx();render()};
+$('#tgTest').onclick=()=>{ctx=SANDBOXES.find(s=>s.status==='active')?.id||'test';saveCtx();render()};
+document.querySelectorAll('nav a').forEach(a=>a.onclick=()=>{view=a.dataset.view;render()});
+load().catch(e=>flash(esc(e.message),1));
+</script>
+</body>
+</html>

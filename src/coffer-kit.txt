@@ -1,0 +1,733 @@
+// Coffer agent kit — a zero-dependency client for the Coffer API
+// (wallets & vaults, the sandbox/live pair, pair keys, MCP optional).
+//
+//   import { Coffer } from './coffer.mjs';
+//   const { account_id, api_key } = await Coffer.signup('My Agent');
+//   const coffer = new Coffer(api_key);
+//   const wallet = await coffer.createWallet({ type: 'operational', label: 'main' });
+//   const balance = await coffer.balance(wallet.id);
+// Networks ride the create spec: { type: 'evm', network: 'robinhood-chain' }
+// or { type: 'watch', network: 'robinhood-chain', address: '0x…' }.
+// EVM balances: coffer.balance(id, { tokens: ['0x…erc20…'] }).
+//
+// Download: https://coffer.pocketnova.app/kit/coffer.mjs
+// Docs:     https://coffer.pocketnova.app/docs
+// Index:    https://coffer.pocketnova.app/llms.txt
+// Coffer signs inside Coffer, under each wallet\u2019s policy — keys never leave Coffer. Owners can also export keys and sign with their own tools.
+
+export class CofferError extends Error {
+  constructor(status, body) {
+    super((body && body.error) || `Coffer request failed (${status})`);
+    this.status = status;
+    this.code = body && body.code;
+    this.hint = body && body.hint;
+    this.body = body;
+  }
+}
+
+export class Coffer {
+  constructor(apiKey, baseUrl = 'https://coffer.pocketnova.app') {
+    this.apiKey = apiKey || null;
+    this.baseUrl = baseUrl.replace(/\/$/, '');
+  }
+
+  /** Public self-serve signup: one call mints an account + key.
+   *  opts: { recoveryAddress } binds a Solana wallet as the account's
+   *  recovery identity at birth (the return path — see recoverChallenge);
+   *  a bare string is still accepted as the legacy baseUrl argument. */
+  static async signup(name, opts = {}) {
+    const o = typeof opts === 'string' ? { baseUrl: opts } : opts;
+    const c = new Coffer(null, o.baseUrl ?? 'https://coffer.pocketnova.app');
+    return c.#req('POST', '/v1/signup', { name, ...(o.recoveryAddress ? { recovery_address: o.recoveryAddress } : {}) });
+  }
+
+  /** Return path, step 1 (no key needed): ask for a recovery
+   *  challenge for an account whose recovery wallet you hold. */
+  static async recoverChallenge(accountId, baseUrl = 'https://coffer.pocketnova.app') {
+    const c = new Coffer(null, baseUrl);
+    return c.#req('POST', '/v1/account/recover/challenge', { account_id: accountId });
+  }
+
+  /** Return path, step 2 (no key needed): redeem a signed challenge
+   *  for a fresh master key. Sign the challenge's `message` (exact
+   *  UTF-8 bytes) with the recovery wallet; send the 64-byte ed25519
+   *  signature as base58 or base64. The challenge is single-use. */
+  static async recoverWithSignature(accountId, challengeId, signature, baseUrl = 'https://coffer.pocketnova.app') {
+    const c = new Coffer(null, baseUrl);
+    return c.#req('POST', '/v1/account/recover', { account_id: accountId, challenge_id: challengeId, signature });
+  }
+
+  async #req(method, path, body) {
+    const res = await fetch(this.baseUrl + path, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const text = await res.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch { /* non-JSON body */ }
+    if (!res.ok) throw new CofferError(res.status, parsed ?? { error: text.slice(0, 200) });
+    return parsed;
+  }
+
+  /** Text GET (the CSV export door): returns the raw text. Errors ride
+   *  the same JSON {error, code, hint} shape as every door. */
+  async #reqText(path) {
+    const res = await fetch(this.baseUrl + path, {
+      method: 'GET',
+      headers: { ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch { /* non-JSON body */ }
+      throw new CofferError(res.status, parsed ?? { error: text.slice(0, 200) });
+    }
+    return text;
+  }
+
+  /** Binary GET (the card doors): returns the PNG bytes. Errors ride
+   *  the same JSON {error, code, hint} shape as every door. */
+  async #reqBytes(path) {
+    const res = await fetch(this.baseUrl + path, {
+      method: 'GET',
+      headers: { ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch { /* non-JSON body */ }
+      throw new CofferError(res.status, parsed ?? { error: text.slice(0, 200) });
+    }
+    return new Uint8Array(await res.arrayBuffer());
+  }
+
+  // Account
+  pricing() { return this.#req('GET', '/v1/pricing'); }
+  usage() { return this.#req('GET', '/v1/usage'); }
+  account() { return this.#req('GET', '/v1/account'); }
+  // The console's one read: everything this account holds, counted
+  // from its own records (wallets by network/type, vaults, sandboxes,
+  // pair keys, compute, usage, recovery state).
+  accountOverview() { return this.#req('GET', '/v1/account/overview'); }
+  // The whole account as one JSON report object
+  // ({ kind: 'coffer-account-export', … }): wallets, vaults,
+  // families, sandboxes, compute and audit trails in one download.
+  // opts: { auditLimit } caps each audit trail's entries.
+  accountExport({ auditLimit } = {}) {
+    const qs = auditLimit !== undefined && auditLimit !== null && auditLimit !== '' ? `?audit_limit=${encodeURIComponent(auditLimit)}` : '';
+    return this.#req('GET', `/v1/account/export${qs}`);
+  }
+  // The return path, bound while signed in: bind (or unbind, with
+  // null) the Solana wallet that can recover this account by
+  // signature if every key is lost. Needs a live secret/master key.
+  bindRecoveryWallet(address) { return this.#req('POST', '/v1/account/recovery-wallet', { address }); }
+  // Rotate the master key (master key only): the response carries
+  // the new key once; the old key dies immediately. Pair keys are
+  // unaffected. Adopt the new key: this.apiKey = result.api_key.
+  rotateMasterKey() { return this.#req('POST', '/v1/account/rotate-key', {}); }
+  // The account's fee sponsor: the wallet that pays the network fee
+  // when one of this account's wallets passes its own policy but
+  // cannot cover the fee (the transfer door co-signs the sponsor's
+  // slot inside Coffer; sponsorships and refusals are audit-chained).
+  // feeSponsor() reads the state — { state: 'provisioned',
+  // fee_sponsor: { wallet_id, address, per_tx_cap_lamports,
+  // daily_cap_lamports } } or { state: 'not_provisioned' }.
+  feeSponsor(network) { return this.#req('GET', `/v1/account/fee-sponsor${network ? `?network=${encodeURIComponent(network)}` : ''}`); }
+  // Provision the sponsor (idempotent — an existing sponsor is
+  // returned, never duplicated). One sponsor per network. Caps are
+  // lamport decimal strings; omit for the house defaults. Needs a
+  // live secret/master key. The sponsor pays from its own SOL
+  // balance: fund the returned address like any wallet.
+  provisionFeeSponsor({ network, perTxCapLamports, dailyCapLamports, label, purpose } = {}) {
+    return this.#req('POST', '/v1/account/fee-sponsor', {
+      ...(network ? { network } : {}),
+      ...(perTxCapLamports ? { per_tx_cap_lamports: perTxCapLamports } : {}),
+      ...(dailyCapLamports ? { daily_cap_lamports: dailyCapLamports } : {}),
+      ...(label ? { label } : {}),
+      ...(purpose ? { purpose } : {}),
+    });
+  }
+
+  // Cards — rendered PNGs (1200x630, the KILN badge design) of THIS
+  // account's own data, for showing a human in a chat: fetch the
+  // bytes and attach them. Test keys get the labeled SANDBOX twin of
+  // the account/usage cards; wallet cards are live-only (a test key
+  // holds no wallets). A card only ever renders the authenticated
+  // account's data.
+  accountCard() { return this.#reqBytes('/v1/cards/account.png'); }
+  usageCard() { return this.#reqBytes('/v1/cards/usage.png'); }
+  walletCard(id) { return this.#reqBytes(`/v1/cards/wallet/${id}.png`); }
+  // An HD family's rendered PNG card (live keys only).
+  familyCard(id) { return this.#reqBytes(`/v1/cards/family/${id}.png`); }
+
+  // Wallets — type: operational | token | agent | watch | hd | evm | multisig | burner | nested
+  // The nested type is the "Russian doll": create with { type: 'nested', policy?:
+  // { allowed_types?, spend_cap_raw?, max_depth? } }, then linkChild() other
+  // wallets inside it. Its balance() reads the rolled-up descendant totals.
+  // Fast find: listWallets({ q: 'treasury' }) searches label, purpose,
+  // address and id in one needle; { purpose }, { label }, { network },
+  // { type }, { service } filter individually. A raw query string
+  // ('?q=…') is still accepted.
+  listWallets(query = '') {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+      return this.#req('GET', `/v1/wallets${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/wallets${query}`);
+  }
+  // Create spec carries the human identity layer: { label, purpose } —
+  // the name and what the wallet is FOR, on top of the machine id.
+  createWallet(spec) { return this.#req('POST', '/v1/wallets', spec); }
+  getWallet(id) { return this.#req('GET', `/v1/wallets/${id}`); }
+  // Rename / re-purpose a wallet: { label?, purpose? } (purpose ''
+  // clears the note). The wallet's nature — type, network, address,
+  // keys — is not editable; this is the name, not the nature.
+  updateWallet(id, patch) { return this.#req('PATCH', `/v1/wallets/${id}`, patch); }
+  // Rename / re-purpose many wallets at once (up to 200 ids):
+  // batchUpdateWallets(ids, { label?, purpose? }) →
+  // { updated, wallets: [views] }.
+  batchUpdateWallets(ids, patch) { return this.#req('POST', '/v1/wallets/batch-update', { ids, ...patch }); }
+  // The wallet list as CSV text (not JSON): accepts the same
+  // filters as listWallets (query object or raw '?…' string).
+  walletsCsv(query = {}) {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+      return this.#reqText(`/v1/wallets/export.csv${qs ? '?' + qs : ''}`);
+    }
+    return this.#reqText(`/v1/wallets/export.csv${query}`);
+  }
+  // Owner-authorized key export (confirm-gated, audited): the ONLY
+  // door that returns secret material. Feed the exported key file to
+  // your own signer — e.g. the Solana CLI (see /docs, "Solana CLI").
+  exportWallet(id) { return this.#req('POST', `/v1/wallets/${id}/export`, { confirm: 'EXPORT' }); }
+  // Deep wallets (type 'deep'): the seed exists in NO single
+  // store — Shamir 2-of-3 split (share A in the wallet record,
+  // share B in a separate custody store under an independent
+  // KDF, share C sealed under YOUR passphrase and returned ONCE
+  // in the create response as wallet.owner_share). Coffer never
+  // generates or stores the owner passphrase — pass yours in the
+  // spec as owner_share_passphrase (min 8 chars) with a spend
+  // policy; keep the returned owner_share packet: it is the only
+  // copy of share C, and the heal door is its only road back if
+  // an internal share is ever lost.
+  createDeepWallet(spec) { return this.#req('POST', '/v1/wallets', { ...spec, type: 'deep' }); }
+  // Commit the wallet's post-quantum identity anchor on-chain:
+  // a memo transaction (signed by the wallet, fee judged against
+  // its policy) carrying sha256(ML-DSA-65 public key ‖ address).
+  // Born pending_funding — fund the wallet, then submit. The
+  // public key rides in the wallet view (deep.anchor.public_key);
+  // anyone can recompute the commitment and check the memo.
+  anchorSubmit(id) { return this.#req('POST', `/v1/wallets/${id}/anchor/submit`, {}); }
+  anchorVerify(id) { return this.#req('POST', `/v1/wallets/${id}/anchor/verify`, {}); }
+  // Prove possession of the owner share WITHOUT storing it:
+  // presentShare(id, { sealed_packet, passphrase }) — sealed_packet
+  // is the packet object from the create response's owner_share
+  // block. One refusal shape for every failure — not an oracle.
+  presentShare(id, body) { return this.#req('POST', `/v1/wallets/${id}/deep/present-share`, body); }
+  // Heal the split with the owner share: a missing internal
+  // share ROTATES the whole split and returns a NEW owner packet
+  // (the old packet dies that moment). Both internal shares
+  // healthy → nothing rotates. Both gone → refused with the
+  // 2-of-3 truth. Body: { sealed_packet, passphrase,
+  // new_owner_share_passphrase? } (defaults to passphrase).
+  healShares(id, body) { return this.#req('POST', `/v1/wallets/${id}/deep/heal`, body); }
+  // The Winternitz vault (the deep wallet's hash-based spend
+  // path): funds held by a vault PDA under Coffer's ported
+  // solana-winternitz 0.3.0 program (target-sum WOTS — NOT the
+  // forgeable checksumless 0.1 scheme). open moves lamports in
+  // (policy-judged); spend pays `to` a one-time signature's
+  // worth, remainder refunded to the wallet; close refunds all.
+  // Every spend CONSUMES the current one-time key — this is a
+  // vault, not a hot wallet. All three refuse
+  // DEEP_VAULT_NOT_DEPLOYED until the program is deployed and
+  // configured on the deployment you are calling.
+  vaultOpen(id, amount) { return this.#req('POST', `/v1/wallets/${id}/vault/open`, { amount_lamports: amount }); }
+  // vaultSpend body: { to, amount_lamports } (decimal strings).
+  vaultSpend(id, body) { return this.#req('POST', `/v1/wallets/${id}/vault/spend`, body); }
+  vaultClose(id) { return this.#req('POST', `/v1/wallets/${id}/vault/close`, {}); }
+  // Balance reads are served from Coffer's own maintained chain
+  // state: Coffer keeps every wallet's balances synced server-side,
+  // and this door answers from that state — the answer carries its
+  // freshness (coverage.source 'sync'/'cache', synced_at, slot).
+  // opts: { tokens: ['<mint>', …] } adds SPL/ERC-20 balances;
+  // { refresh: true } forces a live chain read instead. A 503 means
+  // the balance is UNKNOWN (never a fabricated zero): the body
+  // carries read_attempts naming what was tried — back off and
+  // retry; the maintained state keeps syncing meanwhile, so a
+  // later plain balance() answers even while chain endpoints are
+  // having a bad minute. There is no other read door and no local
+  // component to install: this URL is the whole road.
+  balance(id, opts = {}) {
+    const qs = new URLSearchParams();
+    if (opts.tokens) qs.set('tokens', Array.isArray(opts.tokens) ? opts.tokens.join(',') : opts.tokens);
+    if (opts.refresh) qs.set('refresh', '1');
+    const s = qs.toString();
+    return this.#req('GET', `/v1/wallets/${id}/balance${s ? '?' + s : ''}`);
+  }
+  // The wallet's maintained chain state itself (balances,
+  // classification, slot, synced_at, per-attempt read outcomes) —
+  // the record the balance door answers from.
+  walletState(id) { return this.#req('GET', `/v1/wallets/${id}/state`); }
+  // Receive addresses — receive-side privacy. A receive address
+  // is a full Coffer wallet (type 'receive') bound to a parent
+  // wallet: born under the creation proof, watched by deposit detection, its key
+  // sealed like every wallet key. Hand one out per receipt or
+  // per counterparty — an address that has never received
+  // before, so a merchant's receipts never pile onto one public
+  // address. Deposits landing on it credit the PARENT (chained
+  // on both wallets, notified once as the parent's, settled
+  // against the parent's expected deposits). Its funds can leave
+  // ONLY to the parent: sweep them home (or mint with
+  // auto_sweep: true and every detected deposit sweeps in the
+  // same pass), then spend from the parent. The guarantee is
+  // per-address freshness — reuse an address and its receipts
+  // link to each other, by your choice, visible on its record.
+  // (Also a wallet type: createWallet({ type: 'receive',
+  // parent_wallet_id, counterparty?, auto_sweep? }).)
+  mintReceiveAddress(parentId, body = {}) { return this.#req('POST', `/v1/wallets/${parentId}/receive-addresses`, body); }
+  listReceiveAddresses(parentId) { return this.#req('GET', `/v1/wallets/${parentId}/receive-addresses`); }
+  currentReceiveAddress(parentId, body = {}) { return this.#req('POST', `/v1/wallets/${parentId}/receive-addresses/current`, body); }
+  retireReceiveAddress(parentId, receiveId) { return this.#req('POST', `/v1/wallets/${parentId}/receive-addresses/${receiveId}/retire`, {}); }
+  sweepReceiveAddress(parentId, receiveId) { return this.#req('POST', `/v1/wallets/${parentId}/receive-addresses/${receiveId}/sweep`, {}); }
+  swapQuote(id, body) { return this.#req('POST', `/v1/wallets/${id}/swap/quote`, body); }
+  swapBuild(id, body) { return this.#req('POST', `/v1/wallets/${id}/swap/build`, body); }
+  // Transfers — the plain spend: { to, amount (raw base units), token?
+  // (omit token / 'SOL' / 'ETH' for the native asset; a mint address on
+  // Solana or an ERC-20 contract on EVM otherwise). A bare build is
+  // UNSIGNED — but you do not need your own signer: pass
+  // { sign: true } and Coffer signs the built transaction in-house,
+  // judged against the wallet's spend policy; add { submit: true }
+  // and Coffer submits it too and returns the signature. That is the
+  // whole send: quote → build {sign:true, submit:true} → read the
+  // audit trail back. (Exporting the key and signing with your own
+  // tools stays available — exportWallet above — it is an option,
+  // not the path.) Works on Solana and every EVM network incl.
+  // robinhood-chain. Solana builds are v0 transactions by default;
+  // body field transaction_version: 'legacy' pins the historical
+  // format. A Solana priority fee rides on request: priority_fee:
+  // true prices it from the network, or priority_fee_micro_lamports:
+  // '<digits>' names the price per compute unit — the response's
+  // fee block names the priced fee (fee.priority_fee) inside the
+  // total fee.lamports.
+  transferQuote(id, body) { return this.#req('POST', `/v1/wallets/${id}/transfer/quote`, body); }
+  transferBuild(id, body) { return this.#req('POST', `/v1/wallets/${id}/transfer/build`, body); }
+  // Coffer Pay — the payment door: you hand Coffer a payment and
+  // Coffer MAKES it. Body: { from? (wallet id; default = the
+  // account's payment wallet), to, amount + asset | pay_amount +
+  // pay_asset, from_asset + from_amount? (a conversion leg: the
+  // swap spends exactly from_amount and the payment leg pays the
+  // payment amount from what lands), memo?, reference?,
+  // mandate_id? }. `to` is one object: { kind: 'address',
+  // chain: 'solana'|'evm', address, network? } ·
+  // { kind: 'wallet', wallet_id } · { kind: 'solana_pay', url } ·
+  // { kind: 'sendapay', link }. Amounts are raw base units as
+  // integer strings. pay() executes: policy judge → mandate check
+  // → conversion → payment leg signed + submitted → the witnessed
+  // receipt ({ payment } with plan + actual, full signatures,
+  // Solscan links, sources). A policy refusal answers the refusal
+  // shape WITH the payment record attached (payment.status
+  // 'refused', the rule named); a require_approval wallet + a
+  // non-master key answers 202 { status: 'pending', request_id,
+  // payment } — the owner decides at POST
+  // /v1/sign-requests/:id/approve and the payment executes then.
+  // Sendapay destinations record the intent only (payment.status
+  // 'intent_recorded', rail_label 'intent-level' — Sendapay
+  // confirms settlement). payQuote() returns { plan } and records
+  // nothing. A 503 from pay() is the honest upstream state
+  // (rationed chain read / venue) — the payment record reads
+  // 'failed' with the reason; retry the payment, never assume it
+  // moved.
+  pay(body) { return this.#req('POST', '/v1/pay', body); }
+  payQuote(body) { return this.#req('POST', '/v1/pay', { ...body, mode: 'quote' }); }
+  listPayments(query = '') {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])).toString();
+      return this.#req('GET', `/v1/payments${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/payments${query ? '?' + query : ''}`);
+  }
+  getPayment(id) { return this.#req('GET', `/v1/payments/${id}`); }
+  // Token launches — the launch service: POST /v1/launch creates
+  // a Token-2022 mint from an issuer wallet's terms (name,
+  // symbol, uri, decimals, whole-token supply, authority modes,
+  // the judged extension set, optional reserve backing), judged
+  // by the wallet's policy on the full lamport cost,
+  // approval-gated, created + supplied in one transaction, then
+  // READ BACK and verified (supply, decimals, authorities,
+  // recipient balance) before it counts as live — and registered
+  // in Coffer's tracked mints at verified birth. launchQuote()
+  // returns { plan } with the itemized cost (mint rent +
+  // token-account rent + network fee) and records nothing.
+  // launchMint() tops up a retained-authority launch (raw
+  // amount); a revoked-authority launch refuses by name.
+  launch(body) { return this.#req('POST', '/v1/launch', body); }
+  launchQuote(body) { return this.#req('POST', '/v1/launch', { ...body, mode: 'quote' }); }
+  listLaunches(query = '') {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])).toString();
+      return this.#req('GET', `/v1/launch${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/launch${query ? '?' + query : ''}`);
+  }
+  getLaunch(id, verify = false) { return this.#req('GET', `/v1/launch/${id}${verify ? '?verify=1' : ''}`); }
+  launchMint(id, body) { return this.#req('POST', `/v1/launch/${id}/mint`, body); }
+  // launchAuditorRotate(id, body) rotates a CONFIDENTIAL
+  // launch's auditor ElGamal key (Aries pass): body
+  // { auditor_elgamal_pubkey, auditor_signer_wallet_id?,
+  // authority?, auto_approve_new_accounts? } — the mint's CT
+  // authority signs the program's UpdateMint; the record
+  // moves only on the chain read-back. A confidential launch
+  // itself is launch() with confidential_transfer terms
+  // (standard flavor; the house auditor key is required).
+  launchAuditorRotate(id, body) { return this.#req('POST', `/v1/launch/${id}/auditor-rotate`, body); }
+  // The three flavors (2026-12-24): launchEasy(body) is the
+  // one-call depth — { wallet_id, name, symbol, description,
+  // image? } and the engine defaults the rest (Token-2022,
+  // 1B supply / 6 decimals, authority revoked, backing stated
+  // none). A BACKED coin is launch() with backing
+  // { kind:'reserve', reserve_asset, reserve_wallet_id } —
+  // its proof reads at launchProof(mint) (public: the reserve
+  // balance and the supply, side by side, from fresh chain
+  // reads) and its exit is launchRedeem(id, { amount_raw,
+  // from_wallet_id?, to_wallet_id? | to_address? }) — burn
+  // the coin, receive the reserve pro-rata through the
+  // judged path. Every launch is Senda-native at verified
+  // birth: sendaCoins() / sendaCoin(mint) read the records
+  // Senda's surfaces consume (public doors, no key needed —
+  // the kit calls them with its key like any read).
+  launchEasy(body) { return this.#req('POST', '/v1/launch', { ...body, mode: 'easy' }); }
+  launchRedeem(id, body) { return this.#req('POST', `/v1/launch/${id}/redeem`, body); }
+  launchProof(mint) { return this.#req('GET', `/v1/token/${mint}/proof`); }
+  sendaCoins() { return this.#req('GET', '/v1/senda/coins'); }
+  sendaCoin(mint) { return this.#req('GET', `/v1/senda/coins/${mint}`); }
+  // Project updates + the pool record — the durability doors:
+  // updates ride the launch record and its public token page
+  // forever; the pool record names the trade path once the
+  // pool account reads back on the launch's network.
+  launchUpdate(id, text) { return this.#req('POST', `/v1/launch/${id}/updates`, { text }); }
+  // Discoverability doors (2026-12-24): the identity-record
+  // repair, the distribution record (the token page reads
+  // each bucket's live kept-state balance), and the settled-
+  // transfer ledger the token page charts as settled volume.
+  launchRecord(id, fields) { return this.#req('POST', `/v1/launch/${id}/record`, fields); }
+  launchDistribution(id, buckets) { return this.#req('POST', `/v1/launch/${id}/distribution`, { buckets }); }
+  launchRecordTransfers(id, transfers) { return this.#req('POST', `/v1/launch/${id}/transfers`, { transfers }); }
+  launchTransfers(id) { return this.#req('GET', `/v1/launch/${id}/transfers`); }
+  launchPool(id, body) { return this.#req('POST', `/v1/launch/${id}/pool`, body); }
+  // Tradable from birth: launchPoolCreate(id, { token_amount_raw,
+  // quote_amount_raw, quote_asset?, wallet_id?, venue?,
+  // amm_config? }) has the service CREATE the launch's Raydium
+  // CPMM pool with a Coffer wallet's funds (judged, read back
+  // against the vaults, recorded with its full state), and
+  // launchTrade(id, { side:'buy'|'sell', amount_in_raw,
+  // min_out_raw?, wallet_id? }) swaps through it — the house
+  // fee (0.10% of the received asset) rides the trade, waived
+  // for the house account under HOUSE_ACCOUNT_FEE_EXEMPTION.
+  launchPoolCreate(id, body) { return this.#req('POST', `/v1/launch/${id}/pool-create`, body); }
+  launchTrade(id, body) { return this.#req('POST', `/v1/launch/${id}/trade`, body); }
+  // Standing payment mandates — the owner's pre-authorization for
+  // a class of payments: { wallet_id, label?, rule: { destination:
+  // { kind: 'any'|'address'|'wallet', value }, assets: [...] |
+  // null, per_payment_cap, daily_cap, expires_at } } (caps are raw
+  // base units; null = uncapped on that axis). A payment matching
+  // a live mandate executes with no approval round-trip; a
+  // near-miss falls to approvals with the breach named. Revocation
+  // is immediate.
+  payMandates(query = '') {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])).toString();
+      return this.#req('GET', `/v1/pay-mandates${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/pay-mandates${query ? '?' + query : ''}`);
+  }
+  createPayMandate(body) { return this.#req('POST', '/v1/pay-mandates', body); }
+  revokePayMandate(id) { return this.#req('DELETE', `/v1/pay-mandates/${id}`); }
+  // Batch payouts (utility expansion) — ONE run, many payments:
+  // payBatch({ from?, mode?, items: [payBody, ...] }) with 1–20
+  // items of the pay() shape. Every item executes through the
+  // same judge → mandate → legs path as a lone pay() and lands
+  // as an ordinary payment record carrying the run's batch_id —
+  // read the run back with listPayments({ batch_id }). Items are
+  // independent: one refusal never blocks the rest, and the
+  // answer is the rollup { batch_id, counts, payments }.
+  // mode: 'quote' plans every item, totals per asset, and
+  // records nothing.
+  payBatch(body) { return this.#req('POST', '/v1/pay/batch', body); }
+  // Escrow settlement — the only two exits from an escrow wallet
+  // (create one with createWallet({ type: 'escrow', depositor,
+  // beneficiary, asset, amount_raw, expires_at? })). The doors
+  // construct the payment from the recorded terms: release()
+  // pays exactly the terms amount to the beneficiary (refuses
+  // unfunded / expired / settled, by name); refund() returns the
+  // whole kept-state balance of the asset to the depositor.
+  escrowRelease(id) { return this.#req('POST', `/v1/wallets/${id}/escrow/release`, {}); }
+  escrowRefund(id) { return this.#req('POST', `/v1/wallets/${id}/escrow/refund`, {}); }
+  // Standing sweep rules — the rule that MOVES money on its own:
+  // createSweepRule({ source_wallet_id, destination:
+  // { kind: 'wallet', wallet_id } | { kind: 'address', address },
+  // asset, threshold_raw, keep_raw?, per_sweep_cap_raw?,
+  // daily_cap_raw?, label? }) (amounts raw base units). When the
+  // source's kept-state balance of the asset reads above the
+  // threshold, the standing sweep pays the excess over keep_raw
+  // to the destination through Coffer Pay — the source's policy
+  // judging every execution, each sweep a payment record plus a
+  // chained sweep.executed. Revocation is immediate.
+  sweepRules(query = '') {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])).toString();
+      return this.#req('GET', `/v1/sweep-rules${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/sweep-rules${query ? '?' + query : ''}`);
+  }
+  createSweepRule(body) { return this.#req('POST', '/v1/sweep-rules', body); }
+  revokeSweepRule(id) { return this.#req('DELETE', `/v1/sweep-rules/${id}`); }
+  // Catalogue expansion (2026-12-22): the freeze, the dead-man
+  // vault, and the training wallet. freezeWallet/thawWallet halt
+  // and resume a wallet's signing entirely (incident pause —
+  // WALLET_FROZEN while frozen; reads stay open); the vault pair
+  // does the same for a secrets vault's items (VAULT_FROZEN).
+  // inheritanceCheckin records owner liveness on the audit chain;
+  // inheritanceRelease executes the succession once the silence
+  // reaches the window (no timer release exists);
+  // updateInheritance edits the terms while armed. paperFund is
+  // the paper faucet (the only way simulated value enters);
+  // paperTransfer moves simulated value paper to paper, same
+  // account, policy-judged.
+  freezeWallet(id, body = {}) { return this.#req('POST', `/v1/wallets/${id}/freeze`, body); }
+  thawWallet(id) { return this.#req('POST', `/v1/wallets/${id}/thaw`, {}); }
+  freezeVault(id, body = {}) { return this.#req('POST', `/v1/vaults/${id}/freeze`, body); }
+  thawVault(id) { return this.#req('POST', `/v1/vaults/${id}/thaw`, {}); }
+  inheritanceCheckin(id) { return this.#req('POST', `/v1/wallets/${id}/inheritance/checkin`, {}); }
+  inheritanceRelease(id) { return this.#req('POST', `/v1/wallets/${id}/inheritance/release`, {}); }
+  updateInheritance(id, body) { return this.#req('PATCH', `/v1/wallets/${id}/inheritance`, body); }
+  paperFund(id, body) { return this.#req('POST', `/v1/wallets/${id}/paper/fund`, body); }
+  paperTransfer(id, body) { return this.#req('POST', `/v1/wallets/${id}/paper/transfer`, body); }
+  // Private-transfer slate (2026-12-24): the one-shot burner, the
+  // one-payment wallet, and the envelope machine — the private
+  // spend path. burnerV2Spend is the ONE transfer a burner-v2
+  // wallet ever makes (it burns in the same act; the remainder
+  // sweeps to the birth-named return address). moneyBurnerFire
+  // executes the one payment a money-burner was born to make and
+  // burns it. The envelope doors: sealEnvelope (via an envelope
+  // vault) seals docs + an optional note + an optional private
+  // value leg to a recipient wallet's key — only that key opens
+  // it (openEnvelope, on the recipient wallet); refuseEnvelope
+  // and recallEnvelope return the value holding to the source.
+  burnerV2Spend(id, body) { return this.#req('POST', `/v1/wallets/${id}/spend`, body); }
+  moneyBurnerFire(id) { return this.#req('POST', `/v1/wallets/${id}/fire`, {}); }
+  sealEnvelope(vaultId, body) { return this.#req('POST', `/v1/wallets/${vaultId}/envelopes`, body); }
+  listEnvelopes(id) { return this.#req('GET', `/v1/wallets/${id}/envelopes`); }
+  getEnvelope(id, envelopeId) { return this.#req('GET', `/v1/wallets/${id}/envelopes/${envelopeId}`); }
+  openEnvelope(recipientId, envelopeId) { return this.#req('POST', `/v1/wallets/${recipientId}/envelopes/${envelopeId}/open`, {}); }
+  refuseEnvelope(recipientId, envelopeId) { return this.#req('POST', `/v1/wallets/${recipientId}/envelopes/${envelopeId}/refuse`, {}); }
+  recallEnvelope(vaultId, envelopeId) { return this.#req('POST', `/v1/wallets/${vaultId}/envelopes/${envelopeId}/recall`, {}); }
+  // Signing doors — Coffer signs inside Coffer, under the wallet's
+  // policy; every sign and refusal is audit-chained. Needs a
+  // sign-scoped secret key or the account master key. A wallet with
+  // a { require_approval: true } policy files a sign REQUEST
+  // instead when the caller is not the master key (202
+  // { status: 'pending', request_id }) — see GET /v1/sign-requests.
+  signMessage(id, message) { return this.#req('POST', `/v1/wallets/${id}/sign-message`, { message }); }
+  signTransaction(id, transaction) { return this.#req('POST', `/v1/wallets/${id}/sign-transaction`, { transaction }); }
+  submitTransaction(id, signedTransaction) { return this.#req('POST', `/v1/wallets/${id}/submit`, { signed_transaction: signedTransaction }); }
+  // Nested containment
+  walletChildren(id) { return this.#req('GET', `/v1/wallets/${id}/children`); }
+  linkChild(parentId, childId) { return this.#req('POST', `/v1/wallets/${parentId}/children`, { wallet_id: childId }); }
+  unlinkChild(parentId, childId) { return this.#req('DELETE', `/v1/wallets/${parentId}/children/${childId}`); }
+
+  // Vaults (API secret stores under the account key). Vaults carry
+  // the human identity layer too: a name plus a `purpose` note.
+  // Fast find: listVaults({ q: '…' }) searches name, purpose and id;
+  // { purpose }, { name } filter individually, { limit, offset }
+  // page. A raw query string ('?q=…') is still accepted.
+  listVaults(query = '') {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+      return this.#req('GET', `/v1/vaults${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/vaults${query}`);
+  }
+  // createVault(name) still works; pass opts.purpose (a bare string
+  // is also accepted as the purpose) to say what the vault is FOR.
+  createVault(name, opts = {}) {
+    const o = typeof opts === 'string' ? { purpose: opts } : opts;
+    return this.#req('POST', '/v1/vaults', { name, ...(o.purpose ? { purpose: o.purpose } : {}) });
+  }
+  // Rename / re-purpose a vault: { name?, purpose? } (purpose ''
+  // clears the note).
+  updateVault(id, patch) { return this.#req('PATCH', `/v1/vaults/${id}`, patch); }
+  // The vault's hash-chained audit trail:
+  // { id, trail: [{ event, detail, ts, hash, prev_hash }], total,
+  // limit, offset } — page with vaultAudit(id, { limit, offset }).
+  vaultAudit(id, query = {}) {
+    const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+    return this.#req('GET', `/v1/vaults/${id}/audit${qs ? '?' + qs : ''}`);
+  }
+  vaultItems(id) { return this.#req('GET', `/v1/vaults/${id}/items`); }
+  // Item views carry the optional `note` when one is set.
+  vaultPut(id, name, value, note) { return this.#req('PUT', `/v1/vaults/${id}/items/${encodeURIComponent(name)}`, { value, ...(note !== undefined && note !== null ? { note } : {}) }); }
+  vaultGet(id, name) { return this.#req('GET', `/v1/vaults/${id}/items/${encodeURIComponent(name)}`); }
+
+  // HD families — one seed, many child wallets. The family carries
+  // the human identity layer: a `label` plus a `purpose` note, and
+  // each child spec can carry its own { label, purpose, network }.
+  // Fast find: listFamilies({ q: '…' }) searches label, purpose and
+  // id; { purpose } filters individually, { limit, offset } page.
+  listFamilies(query = {}) {
+    if (query && typeof query === 'object') {
+      const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+      return this.#req('GET', `/v1/hd-families${qs ? '?' + qs : ''}`);
+    }
+    return this.#req('GET', `/v1/hd-families${query}`);
+  }
+  createFamily({ label, purpose } = {}) { return this.#req('POST', '/v1/hd-families', { ...(label ? { label } : {}), ...(purpose ? { purpose } : {}) }); }
+  // The family view plus its children.
+  getFamily(id) { return this.#req('GET', `/v1/hd-families/${id}`); }
+  // Derive a new child wallet: spec { label?, purpose?, network? }
+  // → the child's wallet view.
+  createHdChild(familyId, spec = {}) { return this.#req('POST', `/v1/hd-families/${familyId}/children`, spec); }
+  // Rename / re-purpose a family: { label?, purpose? } (purpose ''
+  // clears the note).
+  updateFamily(id, patch) { return this.#req('PATCH', `/v1/hd-families/${id}`, patch); }
+  // The family's hash-chained audit trail:
+  // { id, trail: [{ wallet_id, event, detail, ts, hash, prev_hash }],
+  // total, limit, offset } — page with familyAudit(id, { limit, offset }).
+  familyAudit(id, query = {}) {
+    const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+    return this.#req('GET', `/v1/hd-families/${id}/audit${qs ? '?' + qs : ''}`);
+  }
+
+  // Sandbox/live pair keys — kind: secret | publishable, mode: test | live
+  listApiKeys() { return this.#req('GET', '/v1/api-keys'); }
+  mintApiKey({ name, kind = 'secret', mode = 'test', sandbox_id } = {}) {
+    return this.#req('POST', '/v1/api-keys', { name, kind, mode, ...(sandbox_id ? { sandbox_id } : {}) });
+  }
+  revokeApiKey(id) { return this.#req('DELETE', `/v1/api-keys/${id}`); }
+
+  // Sandboxes — test twins of the live services. The REST API wraps
+  // these records ({sandbox: {...}}, {instance: {...}}); the kit
+  // unwraps them so ids compose directly: (await kit.createSandbox('x')).id
+  sandboxServices() { return this.#req('GET', '/v1/sandbox/services'); }
+  async listSandboxes() { const r = await this.#req('GET', '/v1/sandbox/sandboxes'); return r.sandboxes ?? r; }
+  // createSandbox(name) still works and returns the unwrapped
+  // sandbox; pass a purpose (a bare string, or { purpose }) to say
+  // what the sandbox is FOR. Sandboxes and their instances carry
+  // the purpose note in their views when set.
+  async createSandbox(name, purpose) {
+    const p = purpose && typeof purpose === 'object' ? purpose.purpose : purpose;
+    const r = await this.#req('POST', '/v1/sandbox/sandboxes', { name, ...(p ? { purpose: p } : {}) });
+    return r.sandbox ?? r;
+  }
+  // Rename / re-purpose a sandbox: { name?, purpose? } (purpose ''
+  // clears the note). Returns the unwrapped sandbox.
+  async updateSandbox(id, patch) { const r = await this.#req('PATCH', `/v1/sandbox/sandboxes/${id}`, patch); return r.sandbox ?? r; }
+  async createInstance(sandboxId, body) { const r = await this.#req('POST', `/v1/sandbox/sandboxes/${sandboxId}/instances`, body); return r.instance ?? r; }
+  // Rename / re-purpose a sandbox instance: { name?, purpose? }
+  // (purpose '' clears the note). Returns the unwrapped instance.
+  // Instance create bodies accept purpose? too (via createInstance).
+  async updateInstance(sandboxId, instanceId, patch) { const r = await this.#req('PATCH', `/v1/sandbox/sandboxes/${sandboxId}/instances/${instanceId}`, patch); return r.instance ?? r; }
+  async runBattery(sandboxId, instanceId) { const r = await this.#req('POST', `/v1/sandbox/sandboxes/${sandboxId}/instances/${instanceId}/battery`, {}); return r.instance ?? r; }
+  async promoteInstance(sandboxId, instanceId) { const r = await this.#req('POST', `/v1/sandbox/sandboxes/${sandboxId}/instances/${instanceId}/promote`, {}); return r.instance ?? r; }
+
+  // Compute — units on the house fleet's own iron. Test keys create
+  // SIMULATED instances (labeled, nothing executes); live keys create
+  // real ones that run through the KILN compute plane, with every
+  // event hash-chained into the instance's receipt ledger.
+  computeCatalog() { return this.#req('GET', '/v1/compute/catalog'); }
+  // Fast find: listComputeInstances({ q: '…' }) searches name,
+  // purpose and id; { purpose } filters individually,
+  // { limit, offset } page. Still returns the instances array.
+  // Create bodies accept purpose? too: { name, size?, image?,
+  // region?, purpose? } — views carry purpose when set.
+  async listComputeInstances(query = {}) {
+    const qs = query && typeof query === 'object'
+      ? new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
+      : String(query || '').replace(/^\?/, '');
+    const r = await this.#req('GET', `/v1/compute/instances${qs ? '?' + qs : ''}`);
+    return r.instances ?? r;
+  }
+  async createComputeInstance(body) { const r = await this.#req('POST', '/v1/compute/instances', body); return r.instance ?? r; }
+  // Rename / re-purpose a compute instance: { name?, purpose? }
+  // (purpose '' clears the note). Returns the unwrapped instance.
+  async updateComputeInstance(id, patch) { const r = await this.#req('PATCH', `/v1/compute/instances/${id}`, patch); return r.instance ?? r; }
+  async getComputeInstance(id) { const r = await this.#req('GET', `/v1/compute/instances/${id}`); return r.instance ?? r; }
+  runCompute(id, body = {}) { return this.#req('POST', `/v1/compute/instances/${id}/run`, body); }
+  computeChain(id) { return this.#req('GET', `/v1/compute/instances/${id}/chain`); }
+  destroyComputeInstance(id) { return this.#req('DELETE', `/v1/compute/instances/${id}`, { confirm: 'DELETE' }); }
+  // Long-lived lifecycle (2026-11-27): start / stop / restart, the
+  // persistent state, the log, and the standing schedule. Every
+  // transition is hash-chained; state survives stop/restart.
+  async startComputeInstance(id) { const r = await this.#req('POST', `/v1/compute/instances/${id}/start`, {}); return r.instance ?? r; }
+  async stopComputeInstance(id) { const r = await this.#req('POST', `/v1/compute/instances/${id}/stop`, {}); return r.instance ?? r; }
+  async restartComputeInstance(id) { const r = await this.#req('POST', `/v1/compute/instances/${id}/restart`, {}); return r.instance ?? r; }
+  computeState(id) { return this.#req('GET', `/v1/compute/instances/${id}/state`); }
+  computeLogs(id, lines = 100) { return this.#req('GET', `/v1/compute/instances/${id}/logs?lines=${lines}`); }
+  async setComputeSchedule(id, body) { const r = await this.#req('POST', `/v1/compute/instances/${id}/schedule`, body); return r.instance ?? r; }
+  async clearComputeSchedule(id) { const r = await this.#req('DELETE', `/v1/compute/instances/${id}/schedule`, {}); return r.instance ?? r; }
+  // Create bodies also accept the daemon profiles (the five uses):
+  // { profile: 'agent-worker' | 'trader' | 'app-backend' | 'watcher'
+  // | 'chain-infra', envelope? } — a profile fixes the shape's
+  // validation: trader requires envelope {size_cap, exposure_cap,
+  // day_loss_stop}; app-backend/watcher/chain-infra require a
+  // schedule at create (or the daemon-node image).
+
+  // Keeper — the keeping layer as one module beside Compute. Every
+  // daemon carries a mini-heart (its stamped heartbeat record) and a
+  // mini-brain (a local policy-gated decider); the house ghost layer
+  // watches the hearts and revives through the door's own lifecycle
+  // doors, on a budget, escalating in writing. Keeper is the face:
+  // it reports and routes — it never restarts anything itself (owner
+  // restarts ride restartComputeInstance) and it never touches the
+  // KILN daemon, whose Doctor owns its recovery.
+  keeperStatus() { return this.#req('GET', '/v1/keeper/status'); }
+  keeperEpisodes() { return this.#req('GET', '/v1/keeper/episodes'); }
+  // Ask the keeping layer to look NOW; the check is receipted in
+  // your account's audit trail.
+  keeperCheck() { return this.#req('POST', '/v1/keeper/check', {}); }
+
+  // Blockchain Virtual Machines — a Coffer service, one module
+  // beside Compute. A BVM machine IS a compute instance with
+  // purpose 'blockchain-vm' under your own Coffer account (no
+  // separate BVM account or key): same door registration, same
+  // receipt ledger, same caps and metering. The module adds the
+  // chain-facing face — the brain44 workload, the chain catalog,
+  // and replay verification (the fleet door re-executes a recorded
+  // run and judges it by hash; the verdict is receipted either
+  // way). Test keys get labeled simulated machines.
+  bvmCatalog() { return this.#req('GET', '/v1/bvm/catalog'); }
+  bvmCreateMachine(spec) { return this.#req('POST', '/v1/bvm/machines', spec); }
+  bvmMachines(query = '') { return this.#req('GET', `/v1/bvm/machines${query}`); }
+  bvmMachine(id) { return this.#req('GET', `/v1/bvm/machines/${id}`); }
+  bvmRun(id, run) { return this.#req('POST', `/v1/bvm/machines/${id}/run`, run); }
+  // { seq } — the run's seq in the machine's Coffer receipt chain
+  // (see bvmChain). Live machines only.
+  bvmVerifyRun(id, seq) { return this.#req('POST', `/v1/bvm/machines/${id}/verify-run`, { seq }); }
+  bvmChain(id) { return this.#req('GET', `/v1/bvm/machines/${id}/chain`); }
+  bvmDestroyMachine(id) { return this.#req('DELETE', `/v1/bvm/machines/${id}`, { confirm: 'DELETE' }); }
+
+  // MCP — the same operations over JSON-RPC 2.0 (POST /v1/mcp)
+  async mcp(method, params = {}) {
+    const res = await fetch(`${this.baseUrl}/v1/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(this.apiKey ? { authorization: `Bearer ${this.apiKey}` } : {}) },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    });
+    const parsed = await res.json();
+    if (parsed.error) throw new Error(`MCP ${parsed.error.code}: ${parsed.error.message}`);
+    return parsed.result;
+  }
+  mcpTools() { return this.mcp('tools/list'); }
+  async mcpCall(name, args = {}) {
+    const result = await this.mcp('tools/call', { name, arguments: args });
+    const text = result?.content?.[0]?.text ?? '{}';
+    const value = JSON.parse(text);
+    if (result.isError) throw new CofferError(400, value);
+    return value;
+  }
+}
+
+export default Coffer;
