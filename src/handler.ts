@@ -122,6 +122,10 @@ import {
   type EnvelopeKeypair,
   type SealedEnvelopePayload,
 } from './crypto.js';
+import {
+  initProgramLaunchSchema,
+  handleWalletProgramLaunchRoute,
+} from './program-launch.js';
 import { renderCard, badgeIdentity, bytesToBase64, type CardSpec, type CardChip } from './cards.js';
 import qrcode from './qrcode.js';
 import { TRACKED_MINTS, DEVNET_MINTS, HOUSE_MINTS, trackedMintsForNetwork, trackedTokenForNetwork, type TrackedMint } from './mints.js';
@@ -488,6 +492,7 @@ export const MODEL_GATEWAY = {
 } as const;
 
 export function initSchema(sql: SqlExec): void {
+  initProgramLaunchSchema(sql);
   sql.exec(`CREATE TABLE IF NOT EXISTS accounts(
     id TEXT PRIMARY KEY, name TEXT NOT NULL, keyHash TEXT NOT NULL UNIQUE,
     envelope TEXT NOT NULL, createdAt INTEGER NOT NULL)`);
@@ -23078,6 +23083,30 @@ async function handleAccountRoute(ctx: HandlerContext, account: AccountRow, req:
         }
         const res = await tradeWalletRoute(ctx, account, row, b as 'swap' | 'bridge', req.segments[3] as 'quote' | 'build', req, now);
         return req.segments[3] === 'build' ? maybeSignBuild(ctx, account, row, b as 'swap' | 'bridge', res, req, now) : res;
+      }
+      if (b && (b === 'deploy-policy' || b === 'estimate' || b === 'deploy' || b === 'upgrade' || b === 'authority' || b === 'close-buffer' || b === 'launch-jobs' || b === 'launch-receipts')) {
+        if (isDeleted(row)) err(410, 'gone');
+        if (req.method !== 'GET') requireScope(ctx, account, 'sign', now);
+        const launchRes = await handleWalletProgramLaunchRoute(
+          {
+            sql: ctx.sql,
+            accountId: account.id,
+            walletRow: row,
+            walletNetwork: networkOf(row),
+            now,
+            getDek: () => dataKeyOf(ctx, account),
+            unsealWallet: () => unsealWalletSecret(ctx, account, row, now),
+            rpc: (net, method, params) => solanaRpc(ctx, method, params, solanaRpcOpts(ctx, net)),
+            judgeWalletSpend: (amt, action) => { judgeWalletPolicy(ctx, account, row, amt, action, now); },
+            audit: (event, detail) => appendAudit(ctx, account.id, a, event, detail, now),
+            fail: (status, message, code, hint) => errGuided(status, message, code, hint),
+          },
+          req.method,
+          req.segments.slice(2),
+          typeof req.body === 'object' && req.body !== null ? (req.body as Record<string, unknown>) : null,
+          req.idempotencyKey ?? null,
+        );
+        if (launchRes) return launchRes;
       }
     }
     err(404, 'not found');
